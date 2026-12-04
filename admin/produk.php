@@ -504,6 +504,7 @@ require_once __DIR__ . '/includes/admin_header.php';
                     <th scope="col">Kategori</th>
                     <th scope="col">Harga Beli</th>
                     <th scope="col">Harga Jual</th>
+                    <th scope="col">Keuntungan</th>
                     <th scope="col" class="text-center">Stok</th>
                     <th scope="col">Deskripsi</th>
                     <th scope="col" class="text-center" style="width: 130px;">Aksi</th>
@@ -512,7 +513,7 @@ require_once __DIR__ . '/includes/admin_header.php';
             <tbody>
                 <?php if (empty($produk_items)): ?>
                     <tr>
-                        <td colspan="9" class="text-center py-5 text-secondary">
+                        <td colspan="10" class="text-center py-5 text-secondary">
                             <i class="bi bi-inbox fs-1 d-block mb-2"></i>
                             Tidak ada barang ditemukan.
                         </td>
@@ -559,6 +560,22 @@ require_once __DIR__ . '/includes/admin_header.php';
                             </td>
                             <td class="fw-bold text-success font-monospace">
                                 <?= rupiah($prod['harga']) ?>
+                            </td>
+                            <?php
+                            $hb_item = (float)($prod['harga_beli'] ?? 0);
+                            $hj_item = (float)$prod['harga'];
+                            $untung_item = $hj_item - $hb_item;
+                            $margin_pct = $hb_item > 0 ? round(($untung_item / $hb_item) * 100, 1) : null;
+                            ?>
+                            <td class="font-monospace">
+                                <span class="fw-bold <?= $untung_item > 0 ? 'text-info' : ($untung_item < 0 ? 'text-danger' : 'text-secondary') ?>">
+                                    <?= rupiah($untung_item) ?>
+                                </span>
+                                <?php if ($margin_pct !== null): ?>
+                                    <small class="d-block <?= $untung_item >= 0 ? 'text-success' : 'text-danger' ?>" style="font-size: 0.72rem;">
+                                        <?= $margin_pct >= 0 ? '+' : '' ?><?= $margin_pct ?>%
+                                    </small>
+                                <?php endif; ?>
                             </td>
                             <td class="text-center">
                                 <?php 
@@ -654,19 +671,23 @@ require_once __DIR__ . '/includes/admin_header.php';
                                 </div>
                             </div>
 
-                            <div class="row g-2 mb-3">
+                            <div class="row g-2 mb-2">
                                 <div class="col-4">
                                     <label for="create_harga_beli" class="form-label small fw-semibold">Harga Beli (Rp)</label>
-                                    <input type="number" step="100" min="0" class="form-control bg-dark border-secondary text-white font-monospace" id="create_harga_beli" name="harga_beli" placeholder="0" value="0">
+                                    <input type="number" step="100" min="0" class="form-control bg-dark border-secondary text-white font-monospace" id="create_harga_beli" name="harga_beli" placeholder="0" value="0" oninput="updateProfitPreview('create')">
                                 </div>
                                 <div class="col-4">
                                     <label for="create_harga" class="form-label small fw-semibold">Harga Jual (Rp) <span class="text-danger">*</span></label>
-                                    <input type="number" step="100" min="0" class="form-control bg-dark border-secondary text-white font-monospace" id="create_harga" name="harga" placeholder="0" required>
+                                    <input type="number" step="100" min="0" class="form-control bg-dark border-secondary text-white font-monospace" id="create_harga" name="harga" placeholder="0" required oninput="updateProfitPreview('create')">
                                 </div>
                                 <div class="col-4">
                                     <label for="create_stok" class="form-label small fw-semibold">Stok Awal <span class="text-danger">*</span></label>
                                     <input type="number" min="0" class="form-control bg-dark border-secondary text-white font-monospace" id="create_stok" name="stok" placeholder="0" required>
                                 </div>
+                            </div>
+                            <div class="mb-3 px-2 py-1 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-25 small d-flex justify-content-between align-items-center">
+                                <span class="text-secondary"><i class="bi bi-graph-up-arrow text-info me-1"></i>Estimasi Keuntungan:</span>
+                                <span id="create_profit_preview" class="font-monospace fw-bold text-info">Rp 0</span>
                             </div>
 
                             <div class="mb-2">
@@ -827,19 +848,23 @@ require_once __DIR__ . '/includes/admin_header.php';
                                 </div>
                             </div>
 
-                            <div class="row g-2 mb-3">
+                            <div class="row g-2 mb-2">
                                 <div class="col-4">
                                     <label for="edit_harga_beli" class="form-label small fw-semibold">Harga Beli (Rp)</label>
-                                    <input type="number" step="100" min="0" class="form-control bg-dark border-secondary text-white font-monospace" id="edit_harga_beli" name="harga_beli" value="0">
+                                    <input type="number" step="100" min="0" class="form-control bg-dark border-secondary text-white font-monospace" id="edit_harga_beli" name="harga_beli" value="0" oninput="updateProfitPreview('edit')">
                                 </div>
                                 <div class="col-4">
                                     <label for="edit_harga" class="form-label small fw-semibold">Harga Jual (Rp) <span class="text-danger">*</span></label>
-                                    <input type="number" step="100" min="0" class="form-control bg-dark border-secondary text-white font-monospace" id="edit_harga" name="harga" required>
+                                    <input type="number" step="100" min="0" class="form-control bg-dark border-secondary text-white font-monospace" id="edit_harga" name="harga" required oninput="updateProfitPreview('edit')">
                                 </div>
                                 <div class="col-4">
                                     <label for="edit_stok" class="form-label small fw-semibold">Jumlah Stok <span class="text-danger">*</span></label>
                                     <input type="number" min="0" class="form-control bg-dark border-secondary text-white font-monospace" id="edit_stok" name="stok" required>
                                 </div>
+                            </div>
+                            <div class="mb-3 px-2 py-1 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-25 small d-flex justify-content-between align-items-center">
+                                <span class="text-secondary"><i class="bi bi-graph-up-arrow text-info me-1"></i>Estimasi Keuntungan:</span>
+                                <span id="edit_profit_preview" class="font-monospace fw-bold text-info">Rp 0</span>
                             </div>
 
                             <div class="mb-2">
@@ -1230,6 +1255,27 @@ function previewUpload(input, prefix) {
 // ==========================================
 // MODAL HANDLERS
 // ==========================================
+function updateProfitPreview(prefix) {
+    const hbEl = document.getElementById(prefix + '_harga_beli');
+    const hjEl = document.getElementById(prefix + '_harga');
+    const outEl = document.getElementById(prefix + '_profit_preview');
+    if (!hbEl || !hjEl || !outEl) return;
+
+    const hb = parseFloat(hbEl.value || 0) || 0;
+    const hj = parseFloat(hjEl.value || 0) || 0;
+    const untung = hj - hb;
+    const formatted = 'Rp ' + Math.round(untung).toLocaleString('id-ID');
+
+    let pctText = '';
+    if (hb > 0) {
+        const pct = ((untung / hb) * 100).toFixed(1).replace(/\.0$/, '');
+        pctText = ` (${untung >= 0 ? '+' : ''}${pct}%)`;
+    }
+
+    outEl.textContent = formatted + pctText;
+    outEl.className = 'font-monospace fw-bold ' + (untung > 0 ? 'text-success' : (untung < 0 ? 'text-danger' : 'text-secondary'));
+}
+
 function openEditModal(prod) {
     closeCamera('edit');
     document.getElementById('edit_id').value = prod.id;
@@ -1241,6 +1287,7 @@ function openEditModal(prod) {
     document.getElementById('edit_harga').value = Math.floor(prod.harga);
     document.getElementById('edit_stok').value = prod.stok;
     document.getElementById('edit_deskripsi').value = prod.deskripsi || '';
+    updateProfitPreview('edit');
     
     // Reset inputs
     document.getElementById('edit_foto').value = '';

@@ -25,7 +25,8 @@ $sql = "
         p.kembalian,
         p.created_at AS tanggal_transaksi,
         u.nama_lengkap AS nama_kasir,
-        s.kode_satuan
+        s.kode_satuan,
+        COALESCE(pr.harga_beli, 0) AS harga_beli
     FROM pesanan_detail pd
     INNER JOIN pesanan p ON pd.pesanan_id = p.id
     LEFT JOIN users u ON p.user_id = u.id
@@ -72,11 +73,13 @@ try {
     // Hitung akumulasi laporan
     $total_barang_terjual = 0;
     $total_harga_jual     = 0;
+    $total_keuntungan     = 0;
     $order_map            = [];
 
     foreach ($item_list as $it) {
         $total_barang_terjual += (int)($it['jumlah'] ?? 0);
         $total_harga_jual     += (float)($it['subtotal'] ?? 0);
+        $total_keuntungan     += ((float)($it['harga_satuan'] ?? 0) - (float)($it['harga_beli'] ?? 0)) * (int)($it['jumlah'] ?? 0);
 
         $pid = $it['pesanan_id'];
         if (!isset($order_map[$pid])) {
@@ -265,6 +268,7 @@ foreach ($item_list as $it) {
                     <th scope="col" class="text-center" style="width: 110px;">Jumlah</th>
                     <th scope="col" class="text-end" style="width: 140px;">Harga Jual</th>
                     <th scope="col" class="text-end" style="width: 150px;">Total Harga Jual</th>
+                    <th scope="col" class="text-end" style="width: 140px;">Keuntungan</th>
                     <th scope="col" style="width: 130px;">Kasir</th>
                     <th scope="col" class="text-center no-print" style="width: 90px;">Struk</th>
                 </tr>
@@ -272,7 +276,7 @@ foreach ($item_list as $it) {
             <tbody>
                 <?php if (empty($item_list)): ?>
                     <tr>
-                        <td colspan="9" class="text-center py-5 text-secondary">
+                        <td colspan="10" class="text-center py-5 text-secondary">
                             <i class="bi bi-inbox fs-1 d-block mb-2"></i>
                             Tidak ada data penjualan barang yang sesuai filter.
                         </td>
@@ -305,6 +309,10 @@ foreach ($item_list as $it) {
                             <td class="text-end fw-bold text-success font-monospace">
                                 <?= rupiah($row['subtotal']) ?>
                             </td>
+                            <?php $row_untung = ((float)($row['harga_satuan'] ?? 0) - (float)($row['harga_beli'] ?? 0)) * (int)($row['jumlah'] ?? 0); ?>
+                            <td class="text-end fw-bold font-monospace <?= $row_untung > 0 ? 'text-info' : ($row_untung < 0 ? 'text-danger' : 'text-secondary') ?>">
+                                <?= rupiah($row_untung) ?>
+                            </td>
                             <td class="small text-secondary text-truncate" style="max-width: 120px;" title="<?= e($row['nama_kasir'] ?? 'Kasir') ?>">
                                 <i class="bi bi-person me-1"></i><?= e($row['nama_kasir'] ?? 'Kasir') ?>
                             </td>
@@ -334,6 +342,9 @@ foreach ($item_list as $it) {
                         <td class="text-end py-3 text-secondary">-</td>
                         <td class="text-end py-3 text-success font-monospace fs-6">
                             <?= rupiah($total_harga_jual) ?>
+                        </td>
+                        <td class="text-end py-3 text-info font-monospace fs-6">
+                            <?= rupiah($total_keuntungan ?? 0) ?>
                         </td>
                         <td colspan="2" class="text-secondary small py-3 no-print">
                             (<?= count($order_map) ?> Nota)
