@@ -26,13 +26,13 @@ $sql = "
         p.created_at AS tanggal_transaksi,
         u.nama_lengkap AS nama_kasir,
         s.kode_satuan,
-        COALESCE(pr.harga_beli, 0) AS harga_beli
+        COALESCE(pd.harga_beli, pr.harga_beli, 0) AS harga_beli
     FROM pesanan_detail pd
     INNER JOIN pesanan p ON pd.pesanan_id = p.id
     LEFT JOIN users u ON p.user_id = u.id
     LEFT JOIN produk pr ON pd.produk_id = pr.id
     LEFT JOIN satuan s ON pr.satuan_id = s.id
-    WHERE 1=1
+    WHERE p.status = 'SELESAI'
 ";
 $params = [];
 
@@ -79,7 +79,7 @@ try {
     foreach ($item_list as $it) {
         $total_barang_terjual += (int)($it['jumlah'] ?? 0);
         $total_harga_jual     += (float)($it['subtotal'] ?? 0);
-        $total_keuntungan     += ((float)($it['harga_satuan'] ?? 0) - (float)($it['harga_beli'] ?? 0)) * (int)($it['jumlah'] ?? 0);
+        $total_keuntungan     += (float)($it['subtotal'] ?? 0) - ((float)($it['harga_beli'] ?? 0) * (int)($it['jumlah'] ?? 0));
 
         $pid = $it['pesanan_id'];
         if (!isset($order_map[$pid])) {
@@ -145,6 +145,7 @@ foreach ($item_list as $it) {
         'satuan'            => !empty($it['kode_satuan']) ? $it['kode_satuan'] : 'Pcs',
         'harga_jual'        => (float)($it['harga_satuan'] ?? 0),
         'total_harga_jual'  => (float)($it['subtotal'] ?? 0),
+        'keuntungan'        => (float)($it['subtotal'] ?? 0) - ((float)($it['harga_beli'] ?? 0) * (int)($it['jumlah'] ?? 0)),
         'kasir'             => $it['nama_kasir'] ?? 'Kasir',
         'pelanggan'         => $it['nama_pembeli'] ?? 'Umum',
     ];
@@ -309,7 +310,7 @@ foreach ($item_list as $it) {
                             <td class="text-end fw-bold text-success font-monospace">
                                 <?= rupiah($row['subtotal']) ?>
                             </td>
-                            <?php $row_untung = ((float)($row['harga_satuan'] ?? 0) - (float)($row['harga_beli'] ?? 0)) * (int)($row['jumlah'] ?? 0); ?>
+                            <?php $row_untung = (float)($row['subtotal'] ?? 0) - ((float)($row['harga_beli'] ?? 0) * (int)($row['jumlah'] ?? 0)); ?>
                             <td class="text-end fw-bold font-monospace <?= $row_untung > 0 ? 'text-info' : ($row_untung < 0 ? 'text-danger' : 'text-secondary') ?>">
                                 <?= rupiah($row_untung) ?>
                             </td>
@@ -600,14 +601,16 @@ function buildLaporanHtmlDoc(orientation) {
     const logoUrl = new URL(reportMeta.logoPath, window.location.href).href;
     let totalJumlah = 0;
     let totalHargaJual = 0;
+    let totalKeuntungan = 0;
 
     let rowsHtml = '';
     if (!reportRows || reportRows.length === 0) {
-        rowsHtml = '<tr><td colspan="7" class="text-center" style="padding: 18px; color: #555;">Tidak ada data penjualan barang pada daftar.</td></tr>';
+        rowsHtml = '<tr><td colspan="8" class="text-center" style="padding: 18px; color: #555;">Tidak ada data penjualan barang pada daftar.</td></tr>';
     } else {
         reportRows.forEach(function(row, idx) {
             totalJumlah += Number(row.jumlah || 0);
             totalHargaJual += Number(row.total_harga_jual || 0);
+            totalKeuntungan += Number(row.keuntungan || 0);
 
             rowsHtml += `
                 <tr>
@@ -618,6 +621,7 @@ function buildLaporanHtmlDoc(orientation) {
                     <td class="text-center text-nowrap">${row.jumlah} ${escapeHtmlPrint(row.satuan || 'Pcs')}</td>
                     <td class="text-right mono text-nowrap">${formatRupiahJs(row.harga_jual)}</td>
                     <td class="text-right mono text-nowrap">${formatRupiahJs(row.total_harga_jual)}</td>
+                    <td class="text-right mono text-nowrap">${formatRupiahJs(row.keuntungan || 0)}</td>
                 </tr>
             `;
         });
@@ -630,13 +634,14 @@ function buildLaporanHtmlDoc(orientation) {
                 <td class="text-center bold text-nowrap">${totalJumlah} Pcs</td>
                 <td class="text-right bold">-</td>
                 <td class="text-right mono bold text-nowrap">${formatRupiahJs(totalHargaJual)}</td>
+                <td class="text-right mono bold text-nowrap">${formatRupiahJs(totalKeuntungan)}</td>
             </tr>
         </tfoot>
     ` : '';
 
     const colWidths = isLandscape
-        ? ['4%', '15%', '15%', '32%', '10%', '12%', '12%']
-        : ['5%', '18%', '16%', '27%', '10%', '12%', '12%'];
+        ? ['4%', '14%', '14%', '26%', '9%', '11%', '11%', '11%']
+        : ['5%', '16%', '15%', '22%', '9%', '11%', '11%', '11%'];
 
     const colgroupHtml = '<colgroup>' + colWidths.map(w => `<col style="width: ${w};">`).join('') + '</colgroup>';
 
@@ -803,6 +808,7 @@ function buildLaporanHtmlDoc(orientation) {
                     <th>Jumlah</th>
                     <th>Harga Jual</th>
                     <th>Total Harga Jual</th>
+                    <th>Keuntungan</th>
                 </tr>
             </thead>
             <tbody>

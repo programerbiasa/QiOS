@@ -96,7 +96,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 $pid = (int)($item['id'] ?? 0);
                 $qty = (int)($item['qty'] ?? 0);
                 if ($pid <= 0 || $qty <= 0) continue;
-                $stmt = $pdo->prepare("SELECT id, nama_produk, harga, stok FROM produk WHERE id = ? FOR UPDATE");
+                $stmt = $pdo->prepare("SELECT id, nama_produk, harga_beli, harga, stok FROM produk WHERE id = ? FOR UPDATE");
                 $stmt->execute([$pid]);
                 $p = $stmt->fetch();
                 if (!$p) {
@@ -112,6 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                     'produk_id' => $p['id'],
                     'nama_produk' => $p['nama_produk'],
                     'harga' => (float)$p['harga'],
+                    'harga_beli' => (float)($p['harga_beli'] ?? 0),
                     'jumlah' => $qty,
                     'subtotal' => $subtotal,
                     'stok_baru' => (int)$p['stok'] - $qty
@@ -142,8 +143,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $pesanan_id = $pdo->lastInsertId();
             // 3. Simpan Detail Pesanan & Kurangi Stok
             $stmt_detail = $pdo->prepare("
-                INSERT INTO pesanan_detail (pesanan_id, produk_id, nama_produk, harga_satuan, jumlah, subtotal)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO pesanan_detail (pesanan_id, produk_id, nama_produk, harga_satuan, harga_beli, jumlah, subtotal)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
             ");
             $stmt_up_stock = $pdo->prepare("UPDATE produk SET stok = ? WHERE id = ?");
             foreach ($items_validated as $iv) {
@@ -152,6 +153,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                     $iv['produk_id'],
                     $iv['nama_produk'],
                     $iv['harga'],
+                    $iv['harga_beli'],
                     $iv['jumlah'],
                     $iv['subtotal']
                 ]);
@@ -205,9 +207,9 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
     <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="../assets/images/favicon.ico">
     <!-- Bootstrap 5.3 Dark -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
     <style>
         :root {
             --bg-darker: #090d16;
@@ -1417,6 +1419,6 @@ function handleBarcodeAutoAdd(code) {
 <!-- Popup Chat Pengguna Aktif -->
 <?php require_once __DIR__ . '/../includes/chat_widget.php'; ?>
 <?= function_exists('render_theme_modal') ? render_theme_modal() : '' ?>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

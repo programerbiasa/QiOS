@@ -286,17 +286,17 @@ class SimpleXlsxReport {
         $titleText = !empty($yayasanName) ? ($yayasanName . ' - ' . $appName) : $appName;
         $metaLine  = 'Tanggal Laporan: ' . $reportDate . '  |  Pelapor: ' . $adminName . ' (' . $adminRole . ')';
 
-        $merges[] = self::colLetter($titleStartCol) . '1:G1';
-        $merges[] = self::colLetter($titleStartCol) . '2:G2';
-        $merges[] = self::colLetter($titleStartCol) . '3:G3';
+        $merges[] = self::colLetter($titleStartCol) . '1:H1';
+        $merges[] = self::colLetter($titleStartCol) . '2:H2';
+        $merges[] = self::colLetter($titleStartCol) . '3:H3';
 
         $sheetRows[] = '<row r="1" ht="26" customHeight="1">' . self::cellStr($titleStartCol, 1, $titleText, 1) . '</row>';
         $sheetRows[] = '<row r="2" ht="19" customHeight="1">' . self::cellStr($titleStartCol, 2, 'Laporan Penjualan Barang (' . $subtitle . ')', 2) . '</row>';
         $sheetRows[] = '<row r="3" ht="18" customHeight="1">' . self::cellStr($titleStartCol, 3, $metaLine, 12) . '</row>';
         $sheetRows[] = '<row r="4" ht="10" customHeight="1"/>';
 
-        // Header tabel pada row 5 (7 Kolom: No, Tanggal Transaksi, Kode Nota, Nama Barang yang Terjual, Jumlah, Harga Jual, Total Harga Jual)
-        $headers = ['No', 'Tanggal Transaksi', 'Kode Nota', 'Nama Barang yang Terjual', 'Jumlah', 'Harga Jual', 'Total Harga Jual'];
+        // Header tabel pada row 5 (8 Kolom: No, Tanggal Transaksi, Kode Nota, Nama Barang yang Terjual, Jumlah, Harga Jual, Total Harga Jual, Keuntungan)
+        $headers = ['No', 'Tanggal Transaksi', 'Kode Nota', 'Nama Barang yang Terjual', 'Jumlah', 'Harga Jual', 'Total Harga Jual', 'Keuntungan'];
         $hdrCells = '';
         foreach ($headers as $idx => $hText) {
             $hdrCells .= self::cellStr($idx + 1, 5, $hText, 3);
@@ -307,23 +307,26 @@ class SimpleXlsxReport {
         $firstDataRow = $rowNum;
         $sumQty = 0;
         $sumSubtotal = 0.0;
+        $sumKeuntungan = 0.0;
 
         if (empty($rows)) {
             $emptyCells = self::cellStr(1, $rowNum, 'Tidak ada data transaksi pada daftar.', 4);
-            for ($c = 2; $c <= 7; $c++) {
+            for ($c = 2; $c <= 8; $c++) {
                 $emptyCells .= self::cellStr($c, $rowNum, '', 4);
             }
             $sheetRows[] = '<row r="' . $rowNum . '" ht="24" customHeight="1">' . $emptyCells . '</row>';
-            $merges[] = 'A' . $rowNum . ':G' . $rowNum;
+            $merges[] = 'A' . $rowNum . ':H' . $rowNum;
             $rowNum++;
         } else {
             $no = 1;
             foreach ($rows as $r) {
-                $qty      = (int)($r['jumlah'] ?? 0);
-                $hrgJual  = (float)($r['harga_jual'] ?? 0);
-                $subtotal = (float)($r['total_harga_jual'] ?? 0);
-                $sumQty      += $qty;
-                $sumSubtotal += $subtotal;
+                $qty        = (int)($r['jumlah'] ?? 0);
+                $hrgJual    = (float)($r['harga_jual'] ?? 0);
+                $subtotal   = (float)($r['total_harga_jual'] ?? 0);
+                $keuntungan = (float)($r['keuntungan'] ?? 0);
+                $sumQty        += $qty;
+                $sumSubtotal   += $subtotal;
+                $sumKeuntungan += $keuntungan;
 
                 $cells = '';
                 $cells .= self::cellNum(1, $rowNum, $no++, 4);
@@ -333,13 +336,14 @@ class SimpleXlsxReport {
                 $cells .= self::cellNum(5, $rowNum, $qty, 4);
                 $cells .= self::cellNum(6, $rowNum, $hrgJual, 6);
                 $cells .= self::cellNum(7, $rowNum, $subtotal, 6);
+                $cells .= self::cellNum(8, $rowNum, $keuntungan, 6);
 
                 $sheetRows[] = '<row r="' . $rowNum . '" ht="20" customHeight="1">' . $cells . '</row>';
                 $rowNum++;
             }
             $lastDataRow = $rowNum - 1;
 
-            // Baris Total Penjualan (Bagian Bawah: Total Barang Terjual & Total Harga Jual)
+            // Baris Total Penjualan (Bagian Bawah: Total Barang Terjual, Total Harga Jual & Total Keuntungan)
             $totalLabel = 'TOTAL KESELURUHAN';
             $totCells = self::cellStr(1, $rowNum, $totalLabel, 7);
             for ($c = 2; $c <= 4; $c++) {
@@ -351,6 +355,8 @@ class SimpleXlsxReport {
             $totCells .= self::cellStr(6, $rowNum, '-', 7);
             // Col 7: Total Harga Jual
             $totCells .= self::cellFormula(7, $rowNum, 'SUM(G' . $firstDataRow . ':G' . $lastDataRow . ')', $sumSubtotal, 8);
+            // Col 8: Total Keuntungan
+            $totCells .= self::cellFormula(8, $rowNum, 'SUM(H' . $firstDataRow . ':H' . $lastDataRow . ')', $sumKeuntungan, 8);
 
             $sheetRows[] = '<row r="' . $rowNum . '" ht="22" customHeight="1">' . $totCells . '</row>';
             $merges[] = 'A' . $rowNum . ':D' . $rowNum;
@@ -359,14 +365,14 @@ class SimpleXlsxReport {
 
         // Blok Tanda Tangan Pelapor di kanan bawah
         $sigRow = $rowNum + 3;
-        $sheetRows[] = '<row r="' . $sigRow . '" ht="18" customHeight="1">' . self::cellStr(6, $sigRow, $reportDate, 10) . '</row>';
-        $sheetRows[] = '<row r="' . ($sigRow + 1) . '" ht="18" customHeight="1">' . self::cellStr(6, $sigRow + 1, 'Pelapor / Penanggung Jawab,', 10) . '</row>';
-        $sheetRows[] = '<row r="' . ($sigRow + 4) . '" ht="20" customHeight="1">' . self::cellStr(6, $sigRow + 4, $adminName, 9) . '</row>';
-        $sheetRows[] = '<row r="' . ($sigRow + 5) . '" ht="18" customHeight="1">' . self::cellStr(6, $sigRow + 5, $adminRole, 10) . '</row>';
-        $merges[] = 'F' . $sigRow . ':G' . $sigRow;
-        $merges[] = 'F' . ($sigRow + 1) . ':G' . ($sigRow + 1);
-        $merges[] = 'F' . ($sigRow + 4) . ':G' . ($sigRow + 4);
-        $merges[] = 'F' . ($sigRow + 5) . ':G' . ($sigRow + 5);
+        $sheetRows[] = '<row r="' . $sigRow . '" ht="18" customHeight="1">' . self::cellStr(7, $sigRow, $reportDate, 10) . '</row>';
+        $sheetRows[] = '<row r="' . ($sigRow + 1) . '" ht="18" customHeight="1">' . self::cellStr(7, $sigRow + 1, 'Pelapor / Penanggung Jawab,', 10) . '</row>';
+        $sheetRows[] = '<row r="' . ($sigRow + 4) . '" ht="20" customHeight="1">' . self::cellStr(7, $sigRow + 4, $adminName, 9) . '</row>';
+        $sheetRows[] = '<row r="' . ($sigRow + 5) . '" ht="18" customHeight="1">' . self::cellStr(7, $sigRow + 5, $adminRole, 10) . '</row>';
+        $merges[] = 'G' . $sigRow . ':H' . $sigRow;
+        $merges[] = 'G' . ($sigRow + 1) . ':H' . ($sigRow + 1);
+        $merges[] = 'G' . ($sigRow + 4) . ':H' . ($sigRow + 4);
+        $merges[] = 'G' . ($sigRow + 5) . ':H' . ($sigRow + 5);
 
         $mergeXml = '';
         if (!empty($merges)) {
@@ -391,7 +397,8 @@ class SimpleXlsxReport {
             .   '<col min="4" max="4" width="38" customWidth="1"/>'
             .   '<col min="5" max="5" width="16" customWidth="1"/>'
             .   '<col min="6" max="6" width="18" customWidth="1"/>'
-            .   '<col min="7" max="7" width="22" customWidth="1"/>'
+            .   '<col min="7" max="7" width="20" customWidth="1"/>'
+            .   '<col min="8" max="8" width="20" customWidth="1"/>'
             . '</cols>'
             . '<sheetData>' . implode('', $sheetRows) . '</sheetData>'
             . $mergeXml
@@ -641,15 +648,15 @@ class SimplePdfReport {
             return $xMm * $k;
         };
 
-        // Konfigurasi 7 Kolom presisi:
-        // No, Tanggal Transaksi, Kode Nota, Nama Barang yang Terjual, Jumlah, Harga Jual, Total Harga Jual
-        // Portrait total: 10 + 28 + 30 + 56 + 16 + 23 + 23 = 186 mm
-        // Landscape total: 12 + 38 + 42 + 95 + 22 + 32 + 32 = 273 mm
+        // Konfigurasi 8 Kolom presisi:
+        // No, Tanggal Transaksi, Kode Nota, Nama Barang yang Terjual, Jumlah, Harga Jual, Total Harga Jual, Keuntungan
+        // Portrait total: 9 + 25 + 27 + 44 + 15 + 22 + 22 + 22 = 186 mm
+        // Landscape total: 11 + 34 + 38 + 78 + 20 + 30 + 31 + 31 = 273 mm
         $colWidths = $isLandscape
-            ? [12.0, 38.0, 42.0, 95.0, 22.0, 32.0, 32.0]
-            : [10.0, 28.0, 30.0, 56.0, 16.0, 23.0, 23.0];
+            ? [11.0, 34.0, 38.0, 78.0, 20.0, 30.0, 31.0, 31.0]
+            : [9.0, 25.0, 27.0, 44.0, 15.0, 22.0, 22.0, 22.0];
 
-        $headers = ['No', 'Tanggal Transaksi', 'Kode Nota', 'Nama Barang yang Terjual', 'Jumlah', 'Harga Jual', 'Total Harga Jual'];
+        $headers = ['No', 'Tanggal Transaksi', 'Kode Nota', 'Nama Barang yang Terjual', 'Jumlah', 'Harga Jual', 'Total Harga Jual', 'Keuntungan'];
         $bodyFontSize = $isLandscape ? 9.2 : 8.2;
         $monoFontSize = $isLandscape ? 8.8 : 7.6;
         $hdrFontSize  = $isLandscape ? 9.2 : 8.2;
@@ -752,6 +759,7 @@ class SimplePdfReport {
 
         $totalQty = 0;
         $totalSubtotal = 0.0;
+        $totalKeuntungan = 0.0;
 
         if (empty($rows)) {
             $emptyH = 10.0;
@@ -766,8 +774,10 @@ class SimplePdfReport {
                 $vQty = (int)($row['jumlah'] ?? 0);
                 $vHrg = (float)($row['harga_jual'] ?? 0);
                 $vSub = (float)($row['total_harga_jual'] ?? 0);
+                $vUnt = (float)($row['keuntungan'] ?? 0);
                 $totalQty += $vQty;
                 $totalSubtotal += $vSub;
+                $totalKeuntungan += $vUnt;
 
                 $cellsSpec = [
                     ['text' => (string)$no++, 'font' => 'F1', 'size' => $bodyFontSize, 'align' => 'C'],
@@ -777,6 +787,7 @@ class SimplePdfReport {
                     ['text' => (string)$vQty . ' ' . ($row['satuan'] ?? 'pcs'), 'font' => 'F1', 'size' => $bodyFontSize, 'align' => 'C'],
                     ['text' => self::formatRupiah($vHrg), 'font' => 'F3', 'size' => $monoFontSize, 'align' => 'R'],
                     ['text' => self::formatRupiah($vSub), 'font' => 'F3', 'size' => $monoFontSize, 'align' => 'R'],
+                    ['text' => self::formatRupiah($vUnt), 'font' => 'F3', 'size' => $monoFontSize, 'align' => 'R'],
                 ];
 
                 $wrapped = [];
@@ -855,6 +866,14 @@ class SimplePdfReport {
             $totStr = self::toWin1252(self::formatRupiah($totalSubtotal));
             $tw = self::measureMm($totStr, 'F2', $bodyFontSize);
             $drawText($xSub + $wSub - $cellPadX - $tw, $curY + ($totH / 2.0) + ($bodyFontSize * 0.13), $totStr, 'F2', $bodyFontSize, '0 0 0');
+
+            // Col 7: Total Keuntungan
+            $wUnt = $colWidths[7];
+            $xUnt = $xSub + $wSub;
+            $drawRect($xUnt, $curY, $wUnt, $totH, '0.97 0.97 0.97', true);
+            $untStr = self::toWin1252(self::formatRupiah($totalKeuntungan));
+            $uw = self::measureMm($untStr, 'F2', $bodyFontSize);
+            $drawText($xUnt + $wUnt - $cellPadX - $uw, $curY + ($totH / 2.0) + ($bodyFontSize * 0.13), $untStr, 'F2', $bodyFontSize, '0 0 0');
 
             $curY += $totH;
         }

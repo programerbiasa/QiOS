@@ -42,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pid = (int)$pid;
                 $qty = (int)$item['jumlah'];
 
-                $stmt = $pdo->prepare("SELECT id, nama_produk, harga, stok FROM produk WHERE id = ? FOR UPDATE");
+                $stmt = $pdo->prepare("SELECT id, nama_produk, harga_beli, harga, stok FROM produk WHERE id = ? FOR UPDATE");
                 $stmt->execute([$pid]);
                 $prod = $stmt->fetch();
 
@@ -61,6 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'produk_id' => $prod['id'],
                     'nama_produk' => $prod['nama_produk'],
                     'harga' => (float)$prod['harga'],
+                    'harga_beli' => (float)($prod['harga_beli'] ?? 0),
                     'jumlah' => $qty,
                     'subtotal' => $subtotal,
                     'stok_baru' => (int)$prod['stok'] - $qty
@@ -80,8 +81,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // 4. Simpan Detail Item Pesanan & Kurangi Stok Produk Otomatis
             $stmt_detail = $pdo->prepare("
-                INSERT INTO pesanan_detail (pesanan_id, produk_id, nama_produk, harga_satuan, jumlah, subtotal)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO pesanan_detail (pesanan_id, produk_id, nama_produk, harga_satuan, harga_beli, jumlah, subtotal)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
             ");
 
             $stmt_update_stok = $pdo->prepare("
@@ -95,6 +96,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $row['produk_id'],
                     $row['nama_produk'],
                     $row['harga'],
+                    $row['harga_beli'],
                     $row['jumlah'],
                     $row['subtotal']
                 ]);

@@ -136,6 +136,7 @@ CREATE TABLE `pesanan_detail` (
     `produk_id` INT NULL,
     `nama_produk` VARCHAR(150) NOT NULL,
     `harga_satuan` DECIMAL(12, 2) NOT NULL,
+    `harga_beli` DECIMAL(12, 2) NULL DEFAULT NULL,
     `jumlah` INT NOT NULL,
     `subtotal` DECIMAL(12, 2) NOT NULL,
     FOREIGN KEY (`pesanan_id`) REFERENCES `pesanan`(`id`) ON DELETE CASCADE,

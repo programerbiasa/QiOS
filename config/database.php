@@ -197,6 +197,12 @@ function auto_migrate_schema(PDO $pdo) {
             $pdo->exec("ALTER TABLE `produk` ADD COLUMN `harga_beli` DECIMAL(12, 2) NOT NULL DEFAULT 0.00 AFTER `barcode`");
         }
 
+        // 2c. Pastikan kolom harga_beli ada di tabel pesanan_detail (snapshot HPP saat transaksi)
+        $pdHbCols = $pdo->query("SHOW COLUMNS FROM `pesanan_detail` LIKE 'harga_beli'")->fetchAll();
+        if (empty($pdHbCols)) {
+            $pdo->exec("ALTER TABLE `pesanan_detail` ADD COLUMN `harga_beli` DECIMAL(12, 2) NULL DEFAULT NULL AFTER `harga_satuan`");
+        }
+
         // 3. Pastikan kolom password_plain ada di tabel users
         $uCols = $pdo->query("SHOW COLUMNS FROM `users` LIKE 'password_plain'")->fetchAll();
         if (empty($uCols)) {

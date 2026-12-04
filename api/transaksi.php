@@ -32,7 +32,7 @@ if ($method === 'POST') {
             if ($pid <= 0 || $qty <= 0) continue;
 
             $stmt = $pdo->prepare("
-                SELECT p.id, p.nama_produk, p.harga, p.stok, s.kode_satuan 
+                SELECT p.id, p.nama_produk, p.harga_beli, p.harga, p.stok, s.kode_satuan 
                 FROM produk p
                 LEFT JOIN satuan s ON p.satuan_id = s.id
                 WHERE p.id = ? 
@@ -57,6 +57,7 @@ if ($method === 'POST') {
                 'produk_id'   => (int)$prod['id'],
                 'nama_produk' => $prod['nama_produk'],
                 'harga'       => (float)$prod['harga'],
+                'harga_beli'  => (float)($prod['harga_beli'] ?? 0),
                 'jumlah'      => $qty,
                 'subtotal'    => $subtotal,
                 'stok_sisa'   => (int)$prod['stok'] - $qty
@@ -92,8 +93,8 @@ if ($method === 'POST') {
 
         // 3. Simpan Detail Pesanan & Potong Stok
         $stmt_detail = $pdo->prepare("
-            INSERT INTO pesanan_detail (pesanan_id, produk_id, nama_produk, harga_satuan, jumlah, subtotal)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO pesanan_detail (pesanan_id, produk_id, nama_produk, harga_satuan, harga_beli, jumlah, subtotal)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
         ");
         $stmt_update_stok = $pdo->prepare("
             UPDATE produk SET stok = stok - ? WHERE id = ?
@@ -105,6 +106,7 @@ if ($method === 'POST') {
                 $it['produk_id'],
                 $it['nama_produk'],
                 $it['harga'],
+                $it['harga_beli'],
                 $it['jumlah'],
                 $it['subtotal']
             ]);

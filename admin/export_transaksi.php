@@ -32,13 +32,14 @@ $sql = "
         p.nama_pembeli,
         p.created_at AS tanggal_transaksi,
         u.nama_lengkap AS nama_kasir,
-        s.kode_satuan
+        s.kode_satuan,
+        COALESCE(pd.harga_beli, pr.harga_beli, 0) AS harga_beli
     FROM pesanan_detail pd
     INNER JOIN pesanan p ON pd.pesanan_id = p.id
     LEFT JOIN users u ON p.user_id = u.id
     LEFT JOIN produk pr ON pd.produk_id = pr.id
     LEFT JOIN satuan s ON pr.satuan_id = s.id
-    WHERE 1=1
+    WHERE p.status = 'SELESAI'
 ";
 $params = [];
 
@@ -90,6 +91,7 @@ foreach ($item_list as $it) {
         'satuan'            => !empty($it['kode_satuan']) ? $it['kode_satuan'] : 'Pcs',
         'harga_jual'        => (float)($it['harga_satuan'] ?? 0),
         'total_harga_jual'  => (float)($it['subtotal'] ?? 0),
+        'keuntungan'        => (float)($it['subtotal'] ?? 0) - ((float)($it['harga_beli'] ?? 0) * (int)($it['jumlah'] ?? 0)),
         'kasir'             => $it['nama_kasir'] ?? 'Kasir',
         'pelanggan'         => $it['nama_pembeli'] ?? 'Umum',
     ];
