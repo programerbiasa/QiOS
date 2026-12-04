@@ -97,7 +97,7 @@ if (!$pdo) {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Koneksi Database Gagal - Kios Digital</title>
-        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+        <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
         <style>
             body { background: #0b1120; color: #f1f5f9; font-family: 'Segoe UI', system-ui, sans-serif; }
             .error-card { max-width: 650px; margin: 60px auto; background: #1e293b; border: 1px solid #334155; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); color: #f1f5f9; }
@@ -189,6 +189,12 @@ function auto_migrate_schema(PDO $pdo) {
         $cols = $pdo->query("SHOW COLUMNS FROM `produk` LIKE 'satuan_id'")->fetchAll();
         if (empty($cols)) {
             $pdo->exec("ALTER TABLE `produk` ADD COLUMN `satuan_id` INT NULL AFTER `kategori_id`");
+        }
+
+        // 2b. Pastikan kolom harga_beli ada di tabel produk
+        $hbCols = $pdo->query("SHOW COLUMNS FROM `produk` LIKE 'harga_beli'")->fetchAll();
+        if (empty($hbCols)) {
+            $pdo->exec("ALTER TABLE `produk` ADD COLUMN `harga_beli` DECIMAL(12, 2) NOT NULL DEFAULT 0.00 AFTER `barcode`");
         }
 
         // 3. Pastikan kolom password_plain ada di tabel users

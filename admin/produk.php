@@ -147,19 +147,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // 1. TAMBAH BARANG
     if ($action === 'create') {
-        $nama_produk   = trim($_POST['nama_produk'] ?? '');
-        $barcode       = trim($_POST['barcode'] ?? '');
-        $kategori_id   = !empty($_POST['kategori_id']) ? (int)$_POST['kategori_id'] : null;
-        $satuan_id     = !empty($_POST['satuan_id']) ? (int)$_POST['satuan_id'] : null;
-        $harga_raw     = trim($_POST['harga'] ?? '0');
-        $stok_raw      = trim($_POST['stok'] ?? '0');
-        $deskripsi     = trim($_POST['deskripsi'] ?? '');
-        $foto_base64   = trim($_POST['foto_base64'] ?? '');
+        $nama_produk    = trim($_POST['nama_produk'] ?? '');
+        $barcode        = trim($_POST['barcode'] ?? '');
+        $kategori_id    = !empty($_POST['kategori_id']) ? (int)$_POST['kategori_id'] : null;
+        $satuan_id      = !empty($_POST['satuan_id']) ? (int)$_POST['satuan_id'] : null;
+        $harga_beli_raw = trim($_POST['harga_beli'] ?? '0');
+        if ($harga_beli_raw === '') $harga_beli_raw = '0';
+        $harga_raw      = trim($_POST['harga'] ?? '0');
+        $stok_raw       = trim($_POST['stok'] ?? '0');
+        $deskripsi      = trim($_POST['deskripsi'] ?? '');
+        $foto_base64    = trim($_POST['foto_base64'] ?? '');
 
         if ($nama_produk === '') {
             $_SESSION['flash_error'] = 'Nama barang wajib diisi!';
+        } elseif (!is_numeric($harga_beli_raw) || (float)$harga_beli_raw < 0) {
+            $_SESSION['flash_error'] = 'Harga beli tidak boleh bernilai negatif!';
         } elseif (!is_numeric($harga_raw) || (float)$harga_raw < 0) {
-            $_SESSION['flash_error'] = 'Harga tidak boleh bernilai negatif!';
+            $_SESSION['flash_error'] = 'Harga jual tidak boleh bernilai negatif!';
         } elseif (!is_numeric($stok_raw) || (int)$stok_raw < 0) {
             $_SESSION['flash_error'] = 'Stok tidak boleh bernilai negatif!';
         } else {
@@ -175,8 +179,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
-            $harga = (float)$harga_raw;
-            $stok  = (int)$stok_raw;
+            $harga_beli = (float)$harga_beli_raw;
+            $harga      = (float)$harga_raw;
+            $stok       = (int)$stok_raw;
 
             try {
                 $hapus_foto = !empty($_POST['hapus_foto']) && $_POST['hapus_foto'] === '1';
@@ -184,10 +189,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $foto_path = handle_photo_upload_or_camera($_FILES['foto'] ?? null, $foto_base64, '', $hapus_foto);
 
                 $stmt = $pdo->prepare("
-                    INSERT INTO produk (kategori_id, satuan_id, nama_produk, barcode, harga, stok, deskripsi, foto, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())
+                    INSERT INTO produk (kategori_id, satuan_id, nama_produk, barcode, harga_beli, harga, stok, deskripsi, foto, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
                 ");
-                $stmt->execute([$kategori_id, $satuan_id, $nama_produk, $barcode !== '' ? $barcode : null, $harga, $stok, $deskripsi, $foto_path]);
+                $stmt->execute([$kategori_id, $satuan_id, $nama_produk, $barcode !== '' ? $barcode : null, $harga_beli, $harga, $stok, $deskripsi, $foto_path]);
                 $_SESSION['flash_success'] = "Barang '{$nama_produk}' berhasil ditambahkan!";
             } catch (Exception $e) {
                 $_SESSION['flash_error'] = 'Gagal menambah barang: ' . $e->getMessage();
@@ -199,20 +204,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // 2. UBAH BARANG (UPDATE)
     if ($action === 'update') {
-        $id            = (int)($_POST['id'] ?? 0);
-        $nama_produk   = trim($_POST['nama_produk'] ?? '');
-        $barcode       = trim($_POST['barcode'] ?? '');
-        $kategori_id   = !empty($_POST['kategori_id']) ? (int)$_POST['kategori_id'] : null;
-        $satuan_id     = !empty($_POST['satuan_id']) ? (int)$_POST['satuan_id'] : null;
-        $harga_raw     = trim($_POST['harga'] ?? '0');
-        $stok_raw      = trim($_POST['stok'] ?? '0');
-        $deskripsi     = trim($_POST['deskripsi'] ?? '');
-        $foto_base64   = trim($_POST['foto_base64'] ?? '');
+        $id             = (int)($_POST['id'] ?? 0);
+        $nama_produk    = trim($_POST['nama_produk'] ?? '');
+        $barcode        = trim($_POST['barcode'] ?? '');
+        $kategori_id    = !empty($_POST['kategori_id']) ? (int)$_POST['kategori_id'] : null;
+        $satuan_id      = !empty($_POST['satuan_id']) ? (int)$_POST['satuan_id'] : null;
+        $harga_beli_raw = trim($_POST['harga_beli'] ?? '0');
+        if ($harga_beli_raw === '') $harga_beli_raw = '0';
+        $harga_raw      = trim($_POST['harga'] ?? '0');
+        $stok_raw       = trim($_POST['stok'] ?? '0');
+        $deskripsi      = trim($_POST['deskripsi'] ?? '');
+        $foto_base64    = trim($_POST['foto_base64'] ?? '');
 
         if ($id <= 0 || $nama_produk === '') {
             $_SESSION['flash_error'] = 'Data barang tidak valid!';
+        } elseif (!is_numeric($harga_beli_raw) || (float)$harga_beli_raw < 0) {
+            $_SESSION['flash_error'] = 'Harga beli tidak boleh bernilai negatif!';
         } elseif (!is_numeric($harga_raw) || (float)$harga_raw < 0) {
-            $_SESSION['flash_error'] = 'Harga tidak boleh bernilai negatif!';
+            $_SESSION['flash_error'] = 'Harga jual tidak boleh bernilai negatif!';
         } elseif (!is_numeric($stok_raw) || (int)$stok_raw < 0) {
             $_SESSION['flash_error'] = 'Stok tidak boleh bernilai negatif!';
         } else {
@@ -228,8 +237,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
-            $harga = (float)$harga_raw;
-            $stok  = (int)$stok_raw;
+            $harga_beli = (float)$harga_beli_raw;
+            $harga      = (float)$harga_raw;
+            $stok       = (int)$stok_raw;
 
             try {
                 // Ambil info foto lama dari DB
@@ -244,10 +254,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $stmt = $pdo->prepare("
                     UPDATE produk 
-                    SET kategori_id = ?, satuan_id = ?, nama_produk = ?, barcode = ?, harga = ?, stok = ?, deskripsi = ?, foto = ? 
+                    SET kategori_id = ?, satuan_id = ?, nama_produk = ?, barcode = ?, harga_beli = ?, harga = ?, stok = ?, deskripsi = ?, foto = ? 
                     WHERE id = ?
                 ");
-                $stmt->execute([$kategori_id, $satuan_id, $nama_produk, $barcode !== '' ? $barcode : null, $harga, $stok, $deskripsi, $foto_path, $id]);
+                $stmt->execute([$kategori_id, $satuan_id, $nama_produk, $barcode !== '' ? $barcode : null, $harga_beli, $harga, $stok, $deskripsi, $foto_path, $id]);
                 $_SESSION['flash_success'] = "Barang '{$nama_produk}' berhasil diperbarui!";
             } catch (Exception $e) {
                 $_SESSION['flash_error'] = 'Gagal memperbarui barang: ' . $e->getMessage();
@@ -492,6 +502,7 @@ require_once __DIR__ . '/includes/admin_header.php';
                     <th scope="col" style="width: 65px;" class="text-center">Foto</th>
                     <th scope="col">Nama Barang</th>
                     <th scope="col">Kategori</th>
+                    <th scope="col">Harga Beli</th>
                     <th scope="col">Harga Jual</th>
                     <th scope="col" class="text-center">Stok</th>
                     <th scope="col">Deskripsi</th>
@@ -501,7 +512,7 @@ require_once __DIR__ . '/includes/admin_header.php';
             <tbody>
                 <?php if (empty($produk_items)): ?>
                     <tr>
-                        <td colspan="8" class="text-center py-5 text-secondary">
+                        <td colspan="9" class="text-center py-5 text-secondary">
                             <i class="bi bi-inbox fs-1 d-block mb-2"></i>
                             Tidak ada barang ditemukan.
                         </td>
@@ -542,6 +553,9 @@ require_once __DIR__ . '/includes/admin_header.php';
                                 <span class="badge bg-dark border border-secondary text-info">
                                     <?= e($prod['nama_kategori'] ?? 'Tanpa Kategori') ?>
                                 </span>
+                            </td>
+                            <td class="text-warning font-monospace">
+                                <?= rupiah($prod['harga_beli'] ?? 0) ?>
                             </td>
                             <td class="fw-bold text-success font-monospace">
                                 <?= rupiah($prod['harga']) ?>
@@ -641,11 +655,15 @@ require_once __DIR__ . '/includes/admin_header.php';
                             </div>
 
                             <div class="row g-2 mb-3">
-                                <div class="col-6">
+                                <div class="col-4">
+                                    <label for="create_harga_beli" class="form-label small fw-semibold">Harga Beli (Rp)</label>
+                                    <input type="number" step="100" min="0" class="form-control bg-dark border-secondary text-white font-monospace" id="create_harga_beli" name="harga_beli" placeholder="0" value="0">
+                                </div>
+                                <div class="col-4">
                                     <label for="create_harga" class="form-label small fw-semibold">Harga Jual (Rp) <span class="text-danger">*</span></label>
                                     <input type="number" step="100" min="0" class="form-control bg-dark border-secondary text-white font-monospace" id="create_harga" name="harga" placeholder="0" required>
                                 </div>
-                                <div class="col-6">
+                                <div class="col-4">
                                     <label for="create_stok" class="form-label small fw-semibold">Stok Awal <span class="text-danger">*</span></label>
                                     <input type="number" min="0" class="form-control bg-dark border-secondary text-white font-monospace" id="create_stok" name="stok" placeholder="0" required>
                                 </div>
@@ -810,11 +828,15 @@ require_once __DIR__ . '/includes/admin_header.php';
                             </div>
 
                             <div class="row g-2 mb-3">
-                                <div class="col-6">
+                                <div class="col-4">
+                                    <label for="edit_harga_beli" class="form-label small fw-semibold">Harga Beli (Rp)</label>
+                                    <input type="number" step="100" min="0" class="form-control bg-dark border-secondary text-white font-monospace" id="edit_harga_beli" name="harga_beli" value="0">
+                                </div>
+                                <div class="col-4">
                                     <label for="edit_harga" class="form-label small fw-semibold">Harga Jual (Rp) <span class="text-danger">*</span></label>
                                     <input type="number" step="100" min="0" class="form-control bg-dark border-secondary text-white font-monospace" id="edit_harga" name="harga" required>
                                 </div>
-                                <div class="col-6">
+                                <div class="col-4">
                                     <label for="edit_stok" class="form-label small fw-semibold">Jumlah Stok <span class="text-danger">*</span></label>
                                     <input type="number" min="0" class="form-control bg-dark border-secondary text-white font-monospace" id="edit_stok" name="stok" required>
                                 </div>
@@ -976,7 +998,7 @@ require_once __DIR__ . '/includes/admin_header.php';
                             <li><strong>Barcode</strong>: Opsional, bisa diisi hasil scan barcode atau ketik manual.</li>
                             <li><strong>Kategori</strong>: Klik sel untuk memilih kategori dari <em>dropdown list</em> bawaan Excel. (Jika Anda mengetik kategori baru, sistem otomatis mendaftarkannya).</li>
                             <li><strong>Satuan Barang</strong>: Klik sel untuk memilih satuan dari <em>dropdown list</em> bawaan Excel (Pcs, Btl, Bks, Dus, Pak, Cup, Kg, dll).</li>
-                            <li><strong>Harga Jual &amp; Stok Awal</strong>: Isi angka tanpa tanda titik/koma (contoh: <code>15000</code>).</li>
+                            <li><strong>Harga Beli, Harga Jual &amp; Stok Awal</strong>: Isi angka tanpa tanda titik/koma (contoh: <code>15000</code>).</li>
                             <li><strong>Foto Produk</strong>: Anda dapat <u>menyisipkan gambar langsung</u> (<em>Insert &gt; Picture</em>) ke dalam sel kolom Foto di Excel! Sistem QiOS akan otomatis mengekstrak foto, mengoptimalkan ukuran gambar (persegi 600px), dan menyimpannya ke aplikasi.</li>
                         </ul>
                     </div>
@@ -1215,6 +1237,7 @@ function openEditModal(prod) {
     document.getElementById('edit_barcode').value = prod.barcode || '';
     document.getElementById('edit_kat').value = prod.kategori_id || '';
     document.getElementById('edit_satuan').value = prod.satuan_id || '';
+    document.getElementById('edit_harga_beli').value = Math.floor(prod.harga_beli || 0);
     document.getElementById('edit_harga').value = Math.floor(prod.harga);
     document.getElementById('edit_stok').value = prod.stok;
     document.getElementById('edit_deskripsi').value = prod.deskripsi || '';

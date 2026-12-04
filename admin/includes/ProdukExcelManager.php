@@ -175,20 +175,22 @@ class ProdukExcelManager {
 
         // 6. xl/worksheets/sheet1.xml
         // Kolom:
-        // A: Nama Barang * (width 32)
-        // B: Barcode (width 20)
-        // C: Kategori (Pilihan) * (width 20)
-        // D: Satuan Barang (Pilihan) * (width 16)
-        // E: Harga Jual * (width 16)
-        // F: Stok Awal * (width 14)
-        // G: Deskripsi Singkat (width 36)
-        // H: Foto (Sisipkan Gambar / Nama File) (width 34)
+        // A: Nama Barang * (width 34)
+        // B: Barcode (width 22)
+        // C: Kategori (Pilihan) * (width 22)
+        // D: Satuan Barang (Pilihan) * (width 20)
+        // E: Harga Beli (Modal) (width 18)
+        // F: Harga Jual * (width 18)
+        // G: Stok Awal * (width 16)
+        // H: Deskripsi Singkat (width 40)
+        // I: Foto (Sisipkan Gambar / Nama File) (width 36)
 
         $headers = [
             'Nama Barang *',
             'Barcode',
             'Kategori (Pilihan) *',
             'Satuan Barang (Pilihan) *',
+            'Harga Beli (Modal)',
             'Harga Jual *',
             'Stok Awal *',
             'Deskripsi Singkat',
@@ -208,6 +210,7 @@ class ProdukExcelManager {
                 '899275321001',
                 $sampleKat1,
                 $sampleSat1,
+                10000,
                 15000,
                 50,
                 'Kopi susu espresso segar dengan gula aren murni',
@@ -218,6 +221,7 @@ class ProdukExcelManager {
                 '899100110022',
                 $sampleKat2,
                 $sampleSat2,
+                6000,
                 8500,
                 30,
                 'Roti bakar isi coklat pasta dan taburan keju',
@@ -228,6 +232,7 @@ class ProdukExcelManager {
                 '899300550033',
                 $sampleKat1,
                 $sampleSat3,
+                2500,
                 4000,
                 100,
                 'Air mineral murni kemasan botol',
@@ -245,9 +250,10 @@ class ProdukExcelManager {
             .   '<col min="3" max="3" width="22" customWidth="1"/>'
             .   '<col min="4" max="4" width="20" customWidth="1"/>'
             .   '<col min="5" max="5" width="18" customWidth="1"/>'
-            .   '<col min="6" max="6" width="16" customWidth="1"/>'
-            .   '<col min="7" max="7" width="40" customWidth="1"/>'
-            .   '<col min="8" max="8" width="36" customWidth="1"/>'
+            .   '<col min="6" max="6" width="18" customWidth="1"/>'
+            .   '<col min="7" max="7" width="16" customWidth="1"/>'
+            .   '<col min="8" max="8" width="40" customWidth="1"/>'
+            .   '<col min="9" max="9" width="36" customWidth="1"/>'
             . '</cols>'
             . '<sheetData>';
 
@@ -271,18 +277,20 @@ class ProdukExcelManager {
             $sheetXml .= '<c r="C' . $rNum . '" t="inlineStr" s="3"><is><t xml:space="preserve">' . self::xmlEsc($row[2]) . '</t></is></c>';
             // D: Satuan (s=3: center)
             $sheetXml .= '<c r="D' . $rNum . '" t="inlineStr" s="3"><is><t xml:space="preserve">' . self::xmlEsc($row[3]) . '</t></is></c>';
-            // E: Harga (s=4: num)
+            // E: Harga Beli (s=4: num)
             $sheetXml .= '<c r="E' . $rNum . '" s="4"><v>' . (float)$row[4] . '</v></c>';
-            // F: Stok (s=4: num)
-            $sheetXml .= '<c r="F' . $rNum . '" s="4"><v>' . (int)$row[5] . '</v></c>';
-            // G: Deskripsi (s=2: left)
-            $sheetXml .= '<c r="G' . $rNum . '" t="inlineStr" s="2"><is><t xml:space="preserve">' . self::xmlEsc($row[6]) . '</t></is></c>';
-            // H: Foto (s=5: hint)
-            $sheetXml .= '<c r="H' . $rNum . '" t="inlineStr" s="5"><is><t xml:space="preserve">' . self::xmlEsc($row[7]) . '</t></is></c>';
+            // F: Harga Jual (s=4: num)
+            $sheetXml .= '<c r="F' . $rNum . '" s="4"><v>' . (float)$row[5] . '</v></c>';
+            // G: Stok (s=4: num)
+            $sheetXml .= '<c r="G' . $rNum . '" s="4"><v>' . (int)$row[6] . '</v></c>';
+            // H: Deskripsi (s=2: left)
+            $sheetXml .= '<c r="H' . $rNum . '" t="inlineStr" s="2"><is><t xml:space="preserve">' . self::xmlEsc($row[7]) . '</t></is></c>';
+            // I: Foto (s=5: hint)
+            $sheetXml .= '<c r="I' . $rNum . '" t="inlineStr" s="5"><is><t xml:space="preserve">' . self::xmlEsc($row[8]) . '</t></is></c>';
             $sheetXml .= '</row>';
         }
 
-        // Siapkan baris kosong tambahan (5 s/d 100) dengan style border rapi
+        // Siapkan baris kosong tambahan (5 s/d 50) dengan style border rapi
         for ($rNum = 5; $rNum <= 50; $rNum++) {
             $sheetXml .= '<row r="' . $rNum . '" ht="24" customHeight="1">';
             $sheetXml .= '<c r="A' . $rNum . '" s="2"/>';
@@ -291,8 +299,9 @@ class ProdukExcelManager {
             $sheetXml .= '<c r="D' . $rNum . '" s="3"/>';
             $sheetXml .= '<c r="E' . $rNum . '" s="4"/>';
             $sheetXml .= '<c r="F' . $rNum . '" s="4"/>';
-            $sheetXml .= '<c r="G' . $rNum . '" s="2"/>';
+            $sheetXml .= '<c r="G' . $rNum . '" s="4"/>';
             $sheetXml .= '<c r="H' . $rNum . '" s="2"/>';
+            $sheetXml .= '<c r="I' . $rNum . '" s="2"/>';
             $sheetXml .= '</row>';
         }
 
@@ -452,12 +461,9 @@ class ProdukExcelManager {
         ];
 
         // Mulai iterasi baris (Baris 1 = Header, Data mulai baris 2)
+        $hasHargaBeliCol = true;
         foreach ($sheetDoc->sheetData->row as $rowElem) {
             $rNum = (int)$rowElem['r'];
-            if ($rNum <= 1) {
-                // Lewati baris judul / header
-                continue;
-            }
 
             // Ekstrak sel baris ini ke dalam array kolom huruf => nilai
             $rowCells = [];
@@ -479,23 +485,35 @@ class ProdukExcelManager {
                 $rowCells[$col] = trim($val);
             }
 
-            // Ambil masing-masing kolom sesuai template
-            // A: Nama Barang
-            // B: Barcode
-            // C: Kategori
-            // D: Satuan
-            // E: Harga Jual
-            // F: Stok Awal
-            // G: Deskripsi
-            // H: Foto
+            if ($rNum <= 1) {
+                // Deteksi apakah template memiliki kolom Harga Beli di kolom E
+                if ($rNum === 1) {
+                    $colEHeader = strtolower($rowCells['E'] ?? '');
+                    if ($colEHeader !== '' && strpos($colEHeader, 'beli') === false) {
+                        $hasHargaBeliCol = false;
+                    }
+                }
+                continue;
+            }
+
+            // Ambil masing-masing kolom sesuai template (9 kolom dengan Harga Beli, atau fallback 8 kolom lama)
             $namaProduk   = trim($rowCells['A'] ?? '');
             $barcode      = trim($rowCells['B'] ?? '');
             $kategoriRaw  = trim($rowCells['C'] ?? '');
             $satuanRaw    = trim($rowCells['D'] ?? '');
-            $hargaRaw     = trim($rowCells['E'] ?? '0');
-            $stokRaw      = trim($rowCells['F'] ?? '0');
-            $deskripsi    = trim($rowCells['G'] ?? '');
-            $fotoCellText = trim($rowCells['H'] ?? '');
+            if ($hasHargaBeliCol) {
+                $hargaBeliRaw = trim($rowCells['E'] ?? '0');
+                $hargaRaw     = trim($rowCells['F'] ?? '0');
+                $stokRaw      = trim($rowCells['G'] ?? '0');
+                $deskripsi    = trim($rowCells['H'] ?? '');
+                $fotoCellText = trim($rowCells['I'] ?? '');
+            } else {
+                $hargaBeliRaw = '0';
+                $hargaRaw     = trim($rowCells['E'] ?? '0');
+                $stokRaw      = trim($rowCells['F'] ?? '0');
+                $deskripsi    = trim($rowCells['G'] ?? '');
+                $fotoCellText = trim($rowCells['H'] ?? '');
+            }
 
             // Jika Nama Barang kosong, baris dianggap kosong/selesai
             if ($namaProduk === '') {
@@ -510,7 +528,10 @@ class ProdukExcelManager {
 
             $stats['total_rows']++;
 
-            // Pembersihan format harga (Hilangkan Rp, titik, koma, spasi)
+            // Pembersihan format harga beli & harga jual (Hilangkan Rp, titik, koma, spasi)
+            $hargaBeliClean = preg_replace('/[^0-9]/', '', str_replace(['.00', ',00'], '', $hargaBeliRaw));
+            $hargaBeli = (float)($hargaBeliClean !== '' ? $hargaBeliClean : 0);
+
             $hargaClean = preg_replace('/[^0-9]/', '', str_replace(['.00', ',00'], '', $hargaRaw));
             $harga = (float)($hargaClean !== '' ? $hargaClean : 0);
 
@@ -607,6 +628,7 @@ class ProdukExcelManager {
                                 satuan_id   = COALESCE(?, satuan_id),
                                 nama_produk = ?,
                                 barcode     = COALESCE(?, barcode),
+                                harga_beli  = ?,
                                 harga       = ?,
                                 stok        = ?,
                                 deskripsi   = CASE WHEN ? != '' THEN ? ELSE deskripsi END,
@@ -618,6 +640,7 @@ class ProdukExcelManager {
                             $satuanId,
                             $namaProduk,
                             $barcode !== '' ? $barcode : null,
+                            $hargaBeli,
                             $harga,
                             $stok,
                             $deskripsi,
@@ -640,14 +663,15 @@ class ProdukExcelManager {
                 } else {
                     // Tambah produk baru
                     $stmtInsert = $pdo->prepare("
-                        INSERT INTO produk (kategori_id, satuan_id, nama_produk, barcode, harga, stok, deskripsi, foto, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())
+                        INSERT INTO produk (kategori_id, satuan_id, nama_produk, barcode, harga_beli, harga, stok, deskripsi, foto, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
                     ");
                     $stmtInsert->execute([
                         $kategoriId,
                         $satuanId,
                         $namaProduk,
                         $barcode !== '' ? $barcode : null,
+                        $hargaBeli,
                         $harga,
                         $stok,
                         $deskripsi,
@@ -981,6 +1005,7 @@ class ProdukExcelManager {
             'Kategori Produk (Pilih Salah Satu)',
             'Satuan Barang (Pilih Salah Satu)',
             'Nama Produk / Barang (*Wajib)',
+            'Harga Beli (Rp)',
             'Harga Jual (Rp) (*Wajib)',
             'Jumlah Stok Awal (*Wajib)',
             'Deskripsi / Catatan'
@@ -995,6 +1020,7 @@ class ProdukExcelManager {
             $katContoh1,
             $satContoh1,
             'Indomie Goreng Spesial',
+            '2800',
             '3500',
             '50',
             'Dus isi 40'
@@ -1009,6 +1035,7 @@ class ProdukExcelManager {
             $katContoh2,
             $satContoh2,
             'Teh Pucuk Harum 350ml',
+            '3000',
             '4000',
             '100',
             'Karton isi 24'
@@ -1021,6 +1048,7 @@ class ProdukExcelManager {
             $katContoh1,
             $satContoh1,
             'Jajan Gorengan Tempe',
+            '700',
             '1000',
             '25',
             'Tanpa Barcode'
@@ -1057,25 +1085,38 @@ class ProdukExcelManager {
         $updated = 0;
         $errors = [];
         $lineNum = 0;
+        $hasHargaBeliCsv = true;
 
         while (($row = fgetcsv($handle, 2000, ",")) !== false) {
             $lineNum++;
-            // Lewati header baris 1
+            // Lewati header baris 1 dan deteksi apakah ada kolom Harga Beli
             if ($lineNum === 1) {
+                $col5Header = strtolower($row[5] ?? '');
+                if ($col5Header !== '' && strpos($col5Header, 'beli') === false) {
+                    $hasHargaBeliCsv = false;
+                }
                 continue;
             }
             if (empty($row) || (count($row) === 1 && trim($row[0]) === '')) {
                 continue;
             }
 
-            // Kolom CSV: No(0), Barcode(1), Kategori(2), Satuan(3), Nama Produk(4), Harga(5), Stok(6), Deskripsi(7)
-            $barcode    = isset($row[1]) ? trim($row[1]) : '';
-            $namaKat    = isset($row[2]) ? strtolower(trim($row[2])) : '';
-            $namaSat    = isset($row[3]) ? strtolower(trim($row[3])) : '';
-            $namaProduk = isset($row[4]) ? trim($row[4]) : '';
-            $hargaRaw   = isset($row[5]) ? trim($row[5]) : '0';
-            $stokRaw    = isset($row[6]) ? trim($row[6]) : '0';
-            $deskripsi  = isset($row[7]) ? trim($row[7]) : '';
+            // Kolom CSV: No(0), Barcode(1), Kategori(2), Satuan(3), Nama Produk(4), [Harga Beli(5),] Harga Jual, Stok, Deskripsi
+            $barcode      = isset($row[1]) ? trim($row[1]) : '';
+            $namaKat      = isset($row[2]) ? strtolower(trim($row[2])) : '';
+            $namaSat      = isset($row[3]) ? strtolower(trim($row[3])) : '';
+            $namaProduk   = isset($row[4]) ? trim($row[4]) : '';
+            if ($hasHargaBeliCsv) {
+                $hargaBeliRaw = isset($row[5]) ? trim($row[5]) : '0';
+                $hargaRaw     = isset($row[6]) ? trim($row[6]) : '0';
+                $stokRaw      = isset($row[7]) ? trim($row[7]) : '0';
+                $deskripsi    = isset($row[8]) ? trim($row[8]) : '';
+            } else {
+                $hargaBeliRaw = '0';
+                $hargaRaw     = isset($row[5]) ? trim($row[5]) : '0';
+                $stokRaw      = isset($row[6]) ? trim($row[6]) : '0';
+                $deskripsi    = isset($row[7]) ? trim($row[7]) : '';
+            }
 
             // Jika kolom geser (misal tidak ada No)
             if (empty($namaProduk) && !empty($row[3]) && is_numeric(str_replace(['.', ','], '', $row[4] ?? ''))) {
@@ -1088,6 +1129,7 @@ class ProdukExcelManager {
                 continue;
             }
 
+            $hargaBeli = (float)str_replace(['Rp', '.', ' ', ','], ['', '', '', '.'], $hargaBeliRaw);
             $harga = (float)str_replace(['Rp', '.', ' ', ','], ['', '', '', '.'], $hargaRaw);
             $stok  = (int)str_replace(['.', ','], '', $stokRaw);
 
@@ -1126,13 +1168,13 @@ class ProdukExcelManager {
 
             if ($existingId) {
                 if ($updateExisting) {
-                    $stU = $pdo->prepare("UPDATE produk SET kategori_id = ?, satuan_id = ?, nama_produk = ?, barcode = ?, harga = ?, stok = ?, deskripsi = ? WHERE id = ?");
-                    $stU->execute([$katId, $satId, $namaProduk, $barcode ?: null, $harga, $stok, $deskripsi, $existingId]);
+                    $stU = $pdo->prepare("UPDATE produk SET kategori_id = ?, satuan_id = ?, nama_produk = ?, barcode = ?, harga_beli = ?, harga = ?, stok = ?, deskripsi = ? WHERE id = ?");
+                    $stU->execute([$katId, $satId, $namaProduk, $barcode ?: null, $hargaBeli, $harga, $stok, $deskripsi, $existingId]);
                     $updated++;
                 }
             } else {
-                $stI = $pdo->prepare("INSERT INTO produk (kategori_id, satuan_id, nama_produk, barcode, harga, stok, deskripsi) VALUES (?, ?, ?, ?, ?, ?, ?)");
-                $stI->execute([$katId, $satId, $namaProduk, $barcode ?: null, $harga, $stok, $deskripsi]);
+                $stI = $pdo->prepare("INSERT INTO produk (kategori_id, satuan_id, nama_produk, barcode, harga_beli, harga, stok, deskripsi) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+                $stI->execute([$katId, $satId, $namaProduk, $barcode ?: null, $hargaBeli, $harga, $stok, $deskripsi]);
                 $inserted++;
             }
         }

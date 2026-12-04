@@ -18,6 +18,7 @@ if ($method === 'GET' && isset($_GET['id']) && is_numeric($_GET['id'])) {
                 s.kode_satuan,
                 p.nama_produk, 
                 p.barcode,
+                p.harga_beli,
                 p.harga, 
                 p.stok, 
                 p.deskripsi, 
@@ -37,6 +38,7 @@ if ($method === 'GET' && isset($_GET['id']) && is_numeric($_GET['id'])) {
             $prod['id']          = (int)$prod['id'];
             $prod['kategori_id'] = (int)$prod['kategori_id'];
             $prod['satuan_id']   = (int)$prod['satuan_id'];
+            $prod['harga_beli']  = (float)($prod['harga_beli'] ?? 0);
             $prod['harga']       = (float)$prod['harga'];
             $prod['stok']        = (int)$prod['stok'];
             $default_logo_api = function_exists('get_app_logo') ? get_app_logo('') : 'assets/images/logo.png';
@@ -66,6 +68,7 @@ if ($method === 'GET') {
             s.kode_satuan,
             p.nama_produk, 
             p.barcode,
+            p.harga_beli,
             p.harga, 
             p.stok, 
             p.deskripsi, 
@@ -106,6 +109,7 @@ if ($method === 'GET') {
             $p['id']          = (int)$p['id'];
             $p['kategori_id'] = (int)$p['kategori_id'];
             $p['satuan_id']   = (int)$p['satuan_id'];
+            $p['harga_beli']  = (float)($p['harga_beli'] ?? 0);
             $p['harga']       = (float)$p['harga'];
             $p['stok']        = (int)$p['stok'];
             $p['kode_satuan'] = $p['kode_satuan'] ?? 'Pcs';
@@ -130,21 +134,22 @@ if ($method === 'POST') {
     $barcode     = trim($input['barcode'] ?? '');
     $kategori_id = (int)($input['kategori_id'] ?? 1);
     $satuan_id   = (int)($input['satuan_id'] ?? 1);
+    $harga_beli  = (float)($input['harga_beli'] ?? 0);
     $harga       = (float)($input['harga'] ?? 0);
     $stok        = (int)($input['stok'] ?? 0);
     $deskripsi   = trim($input['deskripsi'] ?? '');
     $foto        = trim($input['foto'] ?? '');
 
-    if ($nama_produk === '' || $harga <= 0) {
-        api_response(false, 'Nama produk dan harga wajib diisi dengan benar!', null, 400);
+    if ($nama_produk === '' || $harga <= 0 || $harga_beli < 0) {
+        api_response(false, 'Nama produk, harga beli, dan harga jual wajib diisi dengan benar!', null, 400);
     }
 
     try {
         $stmt = $pdo->prepare("
-            INSERT INTO produk (kategori_id, satuan_id, nama_produk, barcode, harga, stok, deskripsi, foto, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())
+            INSERT INTO produk (kategori_id, satuan_id, nama_produk, barcode, harga_beli, harga, stok, deskripsi, foto, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
         ");
-        $stmt->execute([$kategori_id, $satuan_id, $nama_produk, $barcode !== '' ? $barcode : null, $harga, $stok, $deskripsi, $foto]);
+        $stmt->execute([$kategori_id, $satuan_id, $nama_produk, $barcode !== '' ? $barcode : null, $harga_beli, $harga, $stok, $deskripsi, $foto]);
         $new_id = (int)$pdo->lastInsertId();
 
         api_response(true, "Produk '{$nama_produk}' berhasil ditambahkan!", ['id' => $new_id], 201);

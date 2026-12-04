@@ -89,6 +89,7 @@ CREATE TABLE `produk` (
     `satuan_id` INT NULL,
     `nama_produk` VARCHAR(150) NOT NULL,
     `barcode` VARCHAR(100) NULL,
+    `harga_beli` DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
     `harga` DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
     `stok` INT NOT NULL DEFAULT 0,
     `deskripsi` TEXT NULL,
