@@ -87,6 +87,8 @@ try {
     </div>
 <?php endif; ?>
 
+<?php require_once __DIR__ . '/includes/profit_analytics_widget.php'; ?>
+
 <!-- TABEL 10 PRODUK PALING SERING DIBELI (TOP 10 TERLARIS) -->
 <div class="card border-secondary shadow rounded-4 overflow-hidden mb-4">
     <div class="card-header bg-dark border-secondary py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
