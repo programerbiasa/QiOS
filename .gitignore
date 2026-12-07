@@ -25,3 +25,6 @@ xojo/Builds - QiOS/Windows 64 bit/
 *.log
 tmp/
 temp/
+
+# Backup lokal di laptop
+sourccode-lama/

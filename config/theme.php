@@ -161,8 +161,8 @@ function get_all_themes() {
                 '--bg-secondary'    => '#1e293b',
                 '--border-color'    => '#334155',
                 '--accent-cyan'     => '#38bdf8',
-                '--accent-primary'  => '#38bdf8',
-                '--accent-hover'    => '#0284c7',
+                '--accent-primary'  => '#0284c7',
+                '--accent-hover'    => '#0369a1',
                 '--text-main'       => '#f1f5f9',
                 '--text-muted'      => '#94a3b8'
             ]
@@ -187,11 +187,11 @@ function get_all_themes() {
                 '--bg-header'       => '#142820',
                 '--bg-secondary'    => '#1a362b',
                 '--border-color'    => '#244b3c',
-                '--accent-cyan'     => '#10b981',
-                '--accent-primary'  => '#10b981',
-                '--accent-hover'    => '#059669',
+                '--accent-cyan'     => '#34d399',
+                '--accent-primary'  => '#059669',
+                '--accent-hover'    => '#047857',
                 '--text-main'       => '#f0fdf4',
-                '--text-muted'      => '#86efac'
+                '--text-muted'      => '#a7f3d0'
             ]
         ],
         'sapphire' => [
@@ -242,10 +242,10 @@ function get_all_themes() {
                 '--bg-secondary'    => '#382920',
                 '--border-color'    => '#4f3b2f',
                 '--accent-cyan'     => '#fbbf24',
-                '--accent-primary'  => '#f59e0b',
-                '--accent-hover'    => '#d97706',
+                '--accent-primary'  => '#b45309',
+                '--accent-hover'    => '#92400e',
                 '--text-main'       => '#fffbeb',
-                '--text-muted'      => '#fcd34d'
+                '--text-muted'      => '#fde68a'
             ]
         ]
     ];
@@ -315,26 +315,46 @@ function render_theme_styles() {
     $css .= ".status-info-box, .theme-info-box { background-color: var(--bg-secondary) !important; border: 1.5px solid var(--border-color) !important; border-radius: 10px !important; color: var(--text-main) !important; }\n";
     $css .= ".status-info-box span, .status-info-box strong, .theme-info-box span, .theme-info-box strong { color: var(--text-main) !important; }\n";
 
-    // 6. Buttons
-    $css .= ".btn-primary { background-color: var(--accent-primary) !important; border-color: var(--accent-primary) !important; color: #ffffff !important; font-weight: 600 !important; }\n";
-    $css .= ".btn-primary:hover { background-color: var(--accent-hover) !important; border-color: var(--accent-hover) !important; color: #ffffff !important; }\n";
+    // 6. Buttons & Active Category Pills
+    $css .= ".btn-primary, .kat-btn.active { background-color: var(--accent-primary) !important; border-color: var(--accent-primary) !important; color: #ffffff !important; font-weight: 600 !important; }\n";
+    $css .= ".btn-primary:hover, .kat-btn.active:hover { background-color: var(--accent-hover) !important; border-color: var(--accent-hover) !important; color: #ffffff !important; }\n";
     $css .= ".text-info { color: var(--accent-cyan) !important; }\n";
 
     if ($is_light) {
-        $css .= "/* === PENGATURAN MODE TERANG / KALEM / LEMBUT (WCAG AAA) === */\n";
-        // Warna teks pada background putih / terang
-        $css .= ".text-white:not(.btn):not(.badge):not(.badge-solid) { color: var(--text-main) !important; }\n";
-        $css .= ".text-light { color: var(--text-main) !important; }\n";
+        $css .= "/* === PENGATURAN MODE TERANG / KALEM / LEMBUT (WCAG AAA CONTRAST) === */\n";
+        $css .= ":root { --price-color: #047857; --bs-body-color: var(--text-main); --bs-body-bg: var(--bg-darker); --bs-border-color: var(--border-color); }\n";
+        // Warna teks pada background putih / terang (Tajam & Mudah Dibaca Mata)
+        $css .= ".text-white:not(.btn):not(.badge):not(.badge-solid):not(.kat-btn.active) { color: var(--text-main) !important; }\n";
+        $css .= ".text-light:not(.btn-primary):not(.btn-success):not(.btn-danger) { color: var(--text-main) !important; }\n";
         $css .= ".navbar-brand { color: var(--text-main) !important; }\n";
+        $css .= ".text-success { color: #047857 !important; }\n";
+        $css .= ".text-danger { color: #b91c1c !important; }\n";
+        $css .= ".text-warning { color: #b45309 !important; }\n";
+        $css .= ".text-info { color: #0369a1 !important; }\n";
+        $css .= ".text-primary { color: var(--accent-primary) !important; }\n";
         
         // Input Controls
-        $css .= ".form-control, .form-select { background-color: #ffffff !important; color: var(--text-main) !important; }\n";
-        $css .= ".form-control::placeholder { color: var(--text-muted) !important; opacity: 0.8 !important; }\n";
-        $css .= ".form-control:focus, .form-select:focus { background-color: #ffffff !important; border-color: var(--accent-primary) !important; color: var(--text-main) !important; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.25) !important; }\n";
-        $css .= ".input-group-text { background-color: var(--bg-header) !important; }\n";
+        $css .= ".form-control, .form-select { background-color: #ffffff !important; color: var(--text-main) !important; border-color: var(--border-color) !important; }\n";
+        $css .= ".form-control::placeholder { color: #64748b !important; opacity: 1 !important; }\n";
+        $css .= ".form-control:focus, .form-select:focus { background-color: #ffffff !important; border-color: var(--accent-primary) !important; color: var(--text-main) !important; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2) !important; }\n";
+        $css .= ".input-group-text { background-color: var(--bg-header) !important; color: var(--text-main) !important; border-color: var(--border-color) !important; }\n";
+
+        // Tombol Kontras Tinggi (Mencegah tombol pucat/silau di tema terang)
+        $css .= ".btn-dark { background-color: var(--bg-card) !important; color: var(--text-main) !important; border-color: var(--border-color) !important; }\n";
+        $css .= ".btn-dark:hover { background-color: var(--bg-secondary) !important; color: var(--text-main) !important; }\n";
+        $css .= ".btn-outline-secondary { background-color: var(--bg-card) !important; border-color: var(--border-color) !important; color: var(--text-main) !important; }\n";
+        $css .= ".btn-outline-secondary:hover { background-color: var(--bg-secondary) !important; color: var(--text-main) !important; border-color: var(--accent-primary) !important; }\n";
+        $css .= ".btn-outline-info { background-color: #e0f2fe !important; border-color: #0284c7 !important; color: #0369a1 !important; }\n";
+        $css .= ".btn-outline-info:hover { background-color: #0284c7 !important; color: #ffffff !important; }\n";
+        $css .= ".btn-outline-warning { background-color: #fef3c7 !important; border-color: #d97706 !important; color: #92400e !important; }\n";
+        $css .= ".btn-outline-warning:hover { background-color: #d97706 !important; color: #ffffff !important; }\n";
+        $css .= ".btn-outline-danger { background-color: #fee2e2 !important; border-color: #dc2626 !important; color: #991b1b !important; }\n";
+        $css .= ".btn-outline-danger:hover { background-color: #dc2626 !important; color: #ffffff !important; }\n";
+        $css .= ".btn-success { background-color: #059669 !important; border-color: #047857 !important; color: #ffffff !important; }\n";
+        $css .= ".btn-success:hover { background-color: #047857 !important; color: #ffffff !important; }\n";
 
         // Tombol Close Modal
-        $css .= ".btn-close { filter: none !important; opacity: 0.8 !important; }\n";
+        $css .= ".btn-close { filter: none !important; opacity: 0.85 !important; }\n";
         $css .= ".btn-close:hover { opacity: 1 !important; }\n";
 
         // Badges dengan kontras tajam (Bukan opacity pudar)
@@ -343,7 +363,7 @@ function render_theme_styles() {
         $css .= ".badge.bg-warning { background-color: #fef9c3 !important; color: #713f12 !important; border: 1.5px solid #fde047 !important; font-weight: 700 !important; }\n";
         $css .= ".badge.bg-danger { background-color: #fee2e2 !important; color: #7f1d1d !important; border: 1.5px solid #fca5a5 !important; font-weight: 700 !important; }\n";
         $css .= ".badge.bg-secondary { background-color: var(--bg-header) !important; color: var(--text-main) !important; border: 1.5px solid var(--border-color) !important; font-weight: 600 !important; }\n";
-        $css .= ".badge.bg-dark { background-color: var(--bg-header) !important; color: var(--text-main) !important; border: 1.5px solid var(--border-color) !important; }\n";
+        $css .= ".badge.bg-dark { background-color: var(--bg-card) !important; color: var(--text-main) !important; border: 1.5px solid var(--border-color) !important; }\n";
 
         // Badges Barcode Ergonomis & Kontras Tinggi (Light Mode)
         $css .= ".badge-barcode { background-color: #e0f2fe !important; color: #0369a1 !important; border: 1.5px solid #0284c7 !important; font-weight: 700 !important; font-size: 0.74rem !important; padding: 4px 8px !important; border-radius: 6px !important; box-shadow: 0 1px 2px rgba(2,132,199,0.1) !important; }\n";
@@ -361,37 +381,71 @@ function render_theme_styles() {
         $css .= ".table-dark thead th, .table-secondary { background-color: var(--bg-header) !important; color: var(--text-main) !important; border-color: var(--border-color) !important; font-weight: 700 !important; }\n";
         $css .= ".table-dark tbody tr:hover td, .table-mutasi tbody tr:hover td { background-color: var(--bg-secondary) !important; color: var(--text-main) !important; }\n";
 
-        // Kasir POS Cards
-        $css .= ".pos-product-card { background-color: var(--bg-card) !important; border: 1.5px solid var(--border-color) !important; box-shadow: 0 2px 8px rgba(0,0,0,0.04) !important; }\n";
-        $css .= ".pos-product-card:hover:not(.out-of-stock) { border-color: var(--accent-primary) !important; box-shadow: 0 4px 14px rgba(0,0,0,0.08) !important; }\n";
-        $css .= ".pos-cart-panel { background-color: var(--bg-card) !important; border: 1.5px solid var(--border-color) !important; box-shadow: 0 4px 15px rgba(0,0,0,0.05) !important; }\n";
+        // Kasir POS Cards & Surfaces (Light Mode High Contrast)
+        $css .= ".kasir-topbar { background: var(--bg-header) !important; border-bottom: 1.5px solid var(--border-color) !important; color: var(--text-main) !important; }\n";
+        $css .= ".pos-filter-bar { background-color: var(--bg-card) !important; border: 1.5px solid var(--border-color) !important; }\n";
+        $css .= ".pos-search-wrap { background-color: #ffffff !important; border: 1.5px solid var(--border-color) !important; }\n";
+        $css .= ".pos-search-wrap input { color: var(--text-main) !important; }\n";
+        $css .= ".pos-product-card { background-color: var(--bg-card) !important; border: 1.5px solid var(--border-color) !important; box-shadow: 0 2px 8px rgba(15,23,42,0.06) !important; }\n";
+        $css .= ".pos-product-card:hover:not(.out-of-stock) { border-color: var(--accent-primary) !important; box-shadow: 0 8px 18px rgba(15,23,42,0.12) !important; }\n";
+        $css .= ".product-icon-wrap { background: var(--bg-secondary) !important; }\n";
+        $css .= ".product-title { color: var(--text-main) !important; }\n";
+        $css .= ".product-price-tag { color: #047857 !important; }\n";
+        $css .= ".stock-badge { background: rgba(255,255,255,0.95) !important; color: var(--text-main) !important; border: 1px solid var(--border-color) !important; }\n";
+        $css .= ".stock-badge.low { background: #fef3c7 !important; color: #92400e !important; border-color: #f59e0b !important; }\n";
+        $css .= ".stock-badge.empty { background: #dc2626 !important; color: #ffffff !important; border-color: #b91c1c !important; }\n";
+        $css .= ".pos-cart-panel { background-color: var(--bg-card) !important; border: 1.5px solid var(--border-color) !important; box-shadow: 0 4px 16px rgba(15,23,42,0.08) !important; }\n";
+        $css .= ".cart-items-scroll { background-color: var(--bg-darker) !important; border-color: var(--border-color) !important; }\n";
+        $css .= ".pos-change-box { background-color: var(--bg-secondary) !important; border: 1.5px solid var(--border-color) !important; color: var(--text-main) !important; }\n";
         $css .= ".total-display-box { background: linear-gradient(135deg, var(--bg-header) 0%, var(--bg-secondary) 100%) !important; border: 1.5px solid var(--border-color) !important; }\n";
         $css .= ".grand-total-amount { color: var(--accent-primary) !important; }\n";
-        $css .= ".btn-quick-cash { background-color: var(--bg-header) !important; border-color: var(--border-color) !important; color: var(--text-main) !important; font-weight: 600 !important; }\n";
-        $css .= ".btn-quick-cash:hover { background-color: var(--bg-secondary) !important; border-color: var(--accent-primary) !important; color: var(--text-main) !important; }\n";
+        $css .= ".btn-quick-cash { background-color: var(--bg-header) !important; border: 1.5px solid var(--border-color) !important; color: var(--text-main) !important; font-weight: 700 !important; }\n";
+        $css .= ".btn-quick-cash:hover { background-color: var(--accent-primary) !important; border-color: var(--accent-primary) !important; color: #ffffff !important; }\n";
         $css .= ".cart-qty-input { background-color: #ffffff !important; border: 1.5px solid var(--border-color) !important; color: var(--text-main) !important; font-weight: 700 !important; }\n";
-        $css .= ".btn-outline-secondary { border-color: var(--border-color) !important; color: var(--text-muted) !important; }\n";
-        $css .= ".btn-outline-secondary:hover { background-color: var(--bg-header) !important; color: var(--text-main) !important; }\n";
         $css .= ".login-header h4 { color: var(--text-main) !important; }\n";
         $css .= ".login-header p { color: var(--text-muted) !important; }\n";
         $css .= ".login-card { box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.1) !important; border: 1.5px solid var(--border-color) !important; }\n";
     } else {
-        $css .= "/* === PENGATURAN MODE GELAP (MIDNIGHT / EMERALD / SAPPHIRE / AMBER) === */\n";
-        $css .= ".form-control, .form-select { background-color: var(--bg-secondary) !important; color: #f8fafc !important; }\n";
+        $css .= "/* === PENGATURAN MODE GELAP (MIDNIGHT / EMERALD / SAPPHIRE / AMBER - WCAG AAA) === */\n";
+        $css .= ":root { --price-color: #34d399; --bs-body-color: var(--text-main); --bs-body-bg: var(--bg-darker); --bs-border-color: var(--border-color); }\n";
+        $css .= ".text-success { color: #34d399 !important; }\n";
+        $css .= ".text-danger { color: #f87171 !important; }\n";
+        $css .= ".text-warning { color: #fbbf24 !important; }\n";
+        $css .= ".text-info { color: var(--accent-cyan) !important; }\n";
+        $css .= ".form-control, .form-select { background-color: var(--bg-secondary) !important; color: #f8fafc !important; border-color: var(--border-color) !important; }\n";
+        $css .= ".form-control::placeholder { color: #94a3b8 !important; opacity: 1 !important; }\n";
         $css .= ".form-control:focus, .form-select:focus { background-color: var(--bg-secondary) !important; border-color: var(--accent-primary) !important; color: #f8fafc !important; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25) !important; }\n";
-        $css .= ".input-group-text { background-color: var(--bg-header) !important; color: #f8fafc !important; }\n";
+        $css .= ".input-group-text { background-color: var(--bg-header) !important; color: #f8fafc !important; border-color: var(--border-color) !important; }\n";
         $css .= ".btn-close { filter: invert(1) grayscale(100%) brightness(200%) !important; opacity: 0.9 !important; }\n";
+
+        // Kasir POS Cards & Surfaces (Dark Mode High Contrast)
+        $css .= ".kasir-topbar { background: var(--bg-header) !important; border-bottom: 1px solid var(--border-color) !important; }\n";
+        $css .= ".pos-filter-bar { background-color: var(--bg-card) !important; border: 1px solid var(--border-color) !important; }\n";
+        $css .= ".pos-search-wrap { background-color: var(--bg-darker) !important; border: 1px solid var(--border-color) !important; }\n";
+        $css .= ".pos-search-wrap input { color: var(--text-main) !important; }\n";
+        $css .= ".product-icon-wrap { background: var(--bg-secondary) !important; }\n";
+        $css .= ".product-title { color: var(--text-main) !important; }\n";
+        $css .= ".product-price-tag { color: #34d399 !important; }\n";
+        $css .= ".stock-badge { background: rgba(9, 13, 22, 0.88) !important; color: #f1f5f9 !important; border: 1px solid var(--border-color) !important; }\n";
+        $css .= ".stock-badge.low { background: rgba(245, 158, 11, 0.22) !important; color: #fde68a !important; border-color: #f59e0b !important; }\n";
+        $css .= ".stock-badge.empty { background: #dc2626 !important; color: #ffffff !important; border-color: #ef4444 !important; }\n";
+        $css .= ".cart-items-scroll { background-color: rgba(0, 0, 0, 0.25) !important; border-color: var(--border-color) !important; }\n";
+        $css .= ".pos-change-box { background-color: var(--bg-header) !important; border: 1px solid var(--border-color) !important; color: var(--text-main) !important; }\n";
+        $css .= ".btn-quick-cash { background-color: var(--bg-secondary) !important; border: 1px solid var(--border-color) !important; color: #f1f5f9 !important; font-weight: 600 !important; }\n";
+        $css .= ".btn-quick-cash:hover { background-color: var(--accent-primary) !important; border-color: var(--accent-primary) !important; color: #ffffff !important; }\n";
+        $css .= ".btn-outline-secondary { color: #e2e8f0 !important; border-color: var(--border-color) !important; }\n";
+        $css .= ".btn-outline-secondary:hover { background-color: var(--bg-secondary) !important; color: #ffffff !important; }\n";
 
         // Badges Mode Gelap (Kontras Cerah di atas Dark Surface)
         $css .= ".badge.bg-success, .badge-status-active { background-color: rgba(34, 197, 94, 0.25) !important; color: #4ade80 !important; border: 1.5px solid #22c55e !important; font-weight: 700 !important; }\n";
         $css .= ".badge.bg-info, .badge-status-dynamic { background-color: rgba(56, 189, 248, 0.25) !important; color: #38bdf8 !important; border: 1.5px solid #0ea5e9 !important; font-weight: 700 !important; }\n";
         $css .= ".badge.bg-warning { background-color: rgba(234, 179, 8, 0.25) !important; color: #facc15 !important; border: 1.5px solid #eab308 !important; font-weight: 700 !important; }\n";
         $css .= ".badge.bg-danger { background-color: rgba(239, 68, 68, 0.25) !important; color: #f87171 !important; border: 1.5px solid #ef4444 !important; font-weight: 700 !important; }\n";
-        $css .= ".badge.bg-secondary { background-color: #1e293b !important; color: #cbd5e1 !important; border: 1.5px solid #475569 !important; font-weight: 600 !important; }\n";
+        $css .= ".badge.bg-secondary { background-color: #1e293b !important; color: #e2e8f0 !important; border: 1.5px solid #475569 !important; font-weight: 600 !important; }\n";
 
         // Badges Barcode Ergonomis & Kontras Tinggi (Dark Mode)
         $css .= ".badge-barcode { background-color: rgba(14, 165, 233, 0.2) !important; color: #38bdf8 !important; border: 1.5px solid #0284c7 !important; font-weight: 700 !important; font-size: 0.74rem !important; padding: 4px 8px !important; border-radius: 6px !important; box-shadow: 0 1px 4px rgba(0,0,0,0.3) !important; }\n";
-        $css .= ".badge-no-barcode { background-color: rgba(148, 163, 184, 0.15) !important; color: #94a3b8 !important; border: 1.5px dashed #475569 !important; font-weight: 600 !important; font-size: 0.72rem !important; padding: 4px 8px !important; border-radius: 6px !important; }\n";
+        $css .= ".badge-no-barcode { background-color: rgba(148, 163, 184, 0.15) !important; color: #cbd5e1 !important; border: 1.5px dashed #475569 !important; font-weight: 600 !important; font-size: 0.72rem !important; padding: 4px 8px !important; border-radius: 6px !important; }\n";
         $css .= ".prod-name-title { color: #f8fafc !important; font-weight: 700 !important; font-size: 0.95rem !important; }\n";
     }
 

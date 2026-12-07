@@ -22,9 +22,9 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
     <!-- Favicon -->
     <link rel="icon" href="<?= e($logo_url_admin) ?>">
     <!-- Bootstrap 5.3 CSS Dark -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
     <style>
         :root {
             --bg-darker: #090d16;

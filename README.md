@@ -27,3 +27,22 @@ Aplikasi Web **Point of Sale (POS) Kasir & Manajemen Kios** berbasis PHP Native 
 ---
 
 
+
+
+---
+
+## 🛠️ Setup & Instalasi di Laptop / Server Baru
+
+1. **Prasyarat**
+   - Web server **PHP** (XAMPP, Laragon, atau Apache/Nginx + PHP + ekstensi `pdo_mysql`)
+   - **MariaDB / MySQL** (database `kios_db`)
+
+2. **Aset Frontend Offline**
+   - Bootstrap `5.3.2` dan Bootstrap Icons `1.11.3` sudah diunduh ke `assets/vendor/` sehingga tampilan web tetap berjalan penuh tanpa koneksi internet.
+
+3. **Konfigurasi Database**
+   - Buka `config/database.php` (atau sesuaikan `config.ini` jika digunakan) untuk mengatur host, username, password, dan nama database (`kios_db`).
+   - Pastikan database `kios_db` sudah di-import dari backup SQL terbaru.
+
+4. **Menjalankan Aplikasi**
+   - Letakkan folder `QiOS` di document root web server (misal `/var/www/html/` atau `htdocs/QiOS/`), lalu akses melalui browser (`http://localhost/QiOS/` atau IP server).

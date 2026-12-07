@@ -212,129 +212,376 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
     <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
     <style>
         :root {
-            --bg-darker: #090d16;
+            --bg-darker: #0b1120;
             --bg-card: #111827;
+            --bg-card-hover: #1a2436;
             --bg-card-header: #1e293b;
-            --border-color: #334155;
+            --border-color: #2a374a;
             --accent-green: #10b981;
             --accent-amber: #f59e0b;
             --accent-cyan: #38bdf8;
+            --accent-blue: #3b82f6;
+            --accent-red: #ef4444;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+        }
+        *, *::before, *::after {
+            box-sizing: border-box;
         }
         body {
             background-color: var(--bg-darker);
-            color: #f1f5f9;
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            font-size: 0.84rem; /* Lebih ringkas & luas */
+            color: var(--text-main);
+            font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 0.85rem;
             min-height: 100vh;
+            margin: 0;
             display: flex;
             flex-direction: column;
             overflow-x: hidden;
-            zoom: 0.92; /* Skala compact luas proporsional */
+            zoom: 0.92;
         }
-        /* Topbar Kasir Ringkas */
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 99px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        /* Topbar Kasir Pro */
         .kasir-topbar {
-            background-color: #0f172a;
+            background: var(--bg-header, #0f172a);
             border-bottom: 1px solid var(--border-color);
-            padding: 5px 14px;
+            padding: 8px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
         }
-        /* Grid Produk Kiri Compact & Luas */
+        .kasir-zoom-group {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .kasir-zoom-group .btn {
+            background: transparent !important;
+            color: var(--text-main) !important;
+            border: 0 !important;
+            font-weight: 700;
+        }
+        .kasir-zoom-group .btn:hover:not(.disabled) {
+            background-color: var(--bg-secondary) !important;
+        }
+        .kasir-pill-surface {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+        }
+
+        /* Layout Utama POS (Resilient CSS Grid, tidak bergantung penuh pada Bootstrap) */
+        .pos-main-container {
+            padding: 12px 16px;
+            flex: 1 1 auto;
+            width: 100%;
+        }
+        .pos-layout-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 370px;
+            gap: 14px;
+            align-items: start;
+        }
+        @media (max-width: 991.98px) {
+            .pos-layout-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Filter & Search Bar */
+        .pos-filter-bar {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+        }
+        .pos-search-wrap {
+            flex: 1 1 260px;
+            max-width: 380px;
+            display: flex;
+            align-items: center;
+            background: var(--bg-darker);
+            border: 1.5px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .pos-search-wrap:focus-within {
+            border-color: var(--accent-primary, var(--accent-cyan));
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
+        }
+        .pos-search-wrap .search-icon {
+            padding: 0 10px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+        }
+        .pos-search-wrap input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            padding: 7px 6px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            outline: none;
+        }
+        .pos-search-wrap input::placeholder {
+            color: var(--text-muted);
+            opacity: 0.9;
+        }
+        .pos-search-wrap .btn-clear-search {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 6px 10px;
+            cursor: pointer;
+        }
+        .pos-search-wrap .btn-clear-search:hover {
+            color: var(--text-main);
+        }
+        .pos-category-pills {
+            flex: 2 1 320px;
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+            align-items: center;
+        }
+        .kat-btn {
+            background: var(--bg-secondary);
+            border: 1.5px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 999px;
+            padding: 5px 13px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .kat-btn:hover {
+            border-color: var(--accent-primary, var(--accent-cyan));
+            color: var(--text-main);
+            filter: brightness(1.06);
+        }
+        .kat-btn.active {
+            background: var(--accent-primary, #0284c7);
+            border-color: var(--accent-primary, #0284c7);
+            color: #ffffff;
+            box-shadow: 0 2px 10px rgba(2, 132, 199, 0.28);
+        }
+
+        /* Grid Produk Kiri Compact & Dinamis (Auto ikut tinggi layar) */
+        .pos-product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+            gap: 10px;
+            max-height: calc(var(--pos-avail-h, calc(100vh - 74px)) - 68px);
+            overflow-y: auto;
+            padding: 2px 4px 12px 2px;
+        }
         .pos-product-card {
             background-color: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: 9px;
+            border-radius: 12px;
             cursor: pointer;
-            transition: all 0.15s ease-in-out;
+            transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
             user-select: none;
             overflow: hidden;
             display: flex;
             flex-direction: column;
             height: 100%;
+            padding: 6px;
         }
         .pos-product-card:hover:not(.out-of-stock) {
-            transform: translateY(-2px);
-            border-color: #38bdf8;
-            box-shadow: 0 4px 12px rgba(56, 189, 248, 0.2);
+            transform: translateY(-3px);
+            background-color: var(--bg-card-hover);
+            border-color: var(--accent-cyan);
+            box-shadow: 0 8px 20px rgba(14, 165, 233, 0.18);
         }
         .pos-product-card:active:not(.out-of-stock) {
-            transform: scale(0.98);
+            transform: scale(0.97);
         }
         .pos-product-card.out-of-stock {
             opacity: 0.45;
             cursor: not-allowed;
-            border-color: #ef4444;
+            border-color: rgba(239, 68, 68, 0.5);
         }
-        /* Ukuran Gambar Produk Lebih Ramping */
+        /* Ukuran Gambar Produk Proporsional */
         .product-icon-wrap {
-            height: 64px;
-            background: #1e293b;
+            height: 76px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
             position: relative;
+            margin-bottom: 6px;
+            overflow: hidden;
         }
         .product-icon-wrap img {
-            width: 52px;
-            height: 52px;
+            width: 56px;
+            height: 56px;
             aspect-ratio: 1 / 1;
             object-fit: cover;
             border-radius: 8px;
+            transition: transform 0.2s ease;
+        }
+        .pos-product-card:hover:not(.out-of-stock) .product-icon-wrap img {
+            transform: scale(1.06);
+        }
+        .stock-badge {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            font-size: 0.62rem;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #e2e8f0;
+            backdrop-filter: blur(4px);
+        }
+        .stock-badge.low {
+            background: rgba(245, 158, 11, 0.2);
+            border-color: #f59e0b;
+            color: #fbbf24;
+        }
+        .stock-badge.empty {
+            background: rgba(239, 68, 68, 0.85);
+            border-color: #ef4444;
+            color: #fff;
         }
         .product-title {
-            font-size: 0.77rem;
-            line-height: 1.25;
+            font-size: 0.78rem;
+            line-height: 1.3;
             font-weight: 600;
+            color: var(--text-main);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            min-height: 2.05em;
+        }
+        .product-price-row {
+            margin-top: auto;
+            padding-top: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 4px;
         }
         .product-price-tag {
-            font-size: 0.82rem;
-            font-weight: 700;
-            color: #10b981;
-            font-family: monospace;
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: var(--price-color, #10b981);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         }
-        /* Cart Panel Kanan Compact */
+        .btn-add-mini {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: 1.5px solid var(--accent-primary, #0284c7);
+            background: var(--accent-primary, #0284c7);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .pos-product-card:hover:not(.out-of-stock) .btn-add-mini {
+            background: var(--accent-hover, #0369a1);
+            border-color: var(--accent-hover, #0369a1);
+            transform: scale(1.08);
+        }
+        .btn-add-mini:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        /* Cart Panel Kanan Compact & Pro (Auto penuh mengikuti tinggi layar) */
         .pos-cart-panel {
             background-color: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: 12px;
+            border-radius: 14px;
             display: flex;
             flex-direction: column;
-            height: calc(100vh - 65px);
+            height: var(--pos-avail-h, calc(100vh - 74px));
+            min-height: 460px;
             position: sticky;
-            top: 55px;
+            top: 62px;
+            padding: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
         }
         .cart-items-scroll {
-            flex: 1;
+            flex: 1 1 auto;
             overflow-y: auto;
-            max-height: calc(100vh - 410px);
-            min-height: 140px;
+            min-height: 120px;
+        }
+        @media (max-width: 991.98px) {
+            .pos-cart-panel {
+                height: auto;
+                position: static;
+            }
+            .cart-items-scroll {
+                max-height: 320px;
+            }
         }
         /* Total Section Cerdas Compact */
         .total-display-box {
-            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-            border: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            border: 1.5px solid var(--border-color);
             border-radius: 10px;
             padding: 8px 12px;
         }
         .grand-total-amount {
             font-size: 1.65rem;
             font-weight: 800;
-            color: #38bdf8;
+            color: var(--accent-cyan, #38bdf8);
             letter-spacing: -0.5px;
-            font-family: monospace;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             line-height: 1.1;
         }
         .change-amount {
             font-size: 1.15rem;
-            font-weight: 700;
-            font-family: monospace;
+            font-weight: 800;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        .pos-change-box {
+            background-color: var(--bg-secondary);
+            border: 1.5px solid var(--border-color);
+            color: var(--text-main);
         }
         .btn-quick-cash {
-            background-color: #1e293b;
-            border: 1px solid var(--border-color);
-            color: #cbd5e1;
+            background-color: var(--bg-secondary);
+            border: 1.5px solid var(--border-color);
+            color: var(--text-main);
             font-size: 0.74rem;
-            font-weight: 600;
-            border-radius: 6px;
-            padding: 4px 2px;
+            font-weight: 700;
+            border-radius: 7px;
+            padding: 5px 2px;
             transition: all 0.12s;
         }
         .btn-quick-cash:hover {
@@ -469,46 +716,46 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
     <!-- Live Jam & Pengatur Skala Layar -->
     <div class="d-flex align-items-center gap-2">
         <!-- Pengatur Skala Kepadatan Layar (Zoom Controller) -->
-        <div class="btn-group btn-group-sm bg-dark border border-secondary rounded-pill p-0" title="Atur Kepadatan Tampilan">
-            <button type="button" class="btn btn-dark text-secondary px-2 py-0 border-0" onclick="adjustZoom(-0.05)" title="Perkecil Tampilan (Lebih Luas)">A-</button>
-            <span class="btn btn-dark text-white px-2 py-0 border-0 disabled small fw-semibold" id="zoomPercentText">92%</span>
-            <button type="button" class="btn btn-dark text-secondary px-2 py-0 border-0" onclick="adjustZoom(0.05)" title="Perbesar Tampilan">A+</button>
+        <div class="btn-group btn-group-sm kasir-zoom-group p-0" title="Atur Kepadatan Tampilan">
+            <button type="button" class="btn px-2 py-1" onclick="adjustZoom(-0.05)" title="Perkecil Tampilan (Lebih Luas)">A-</button>
+            <span class="btn px-2 py-1 disabled small fw-bold" id="zoomPercentText">92%</span>
+            <button type="button" class="btn px-2 py-1" onclick="adjustZoom(0.05)" title="Perbesar Tampilan">A+</button>
         </div>
-        <div class="badge bg-dark border border-secondary px-2 py-1 text-info font-monospace d-none d-md-inline-block" id="liveClock" style="font-size: 0.75rem;">
+        <div class="badge kasir-pill-surface px-2 py-1 text-info font-monospace d-none d-md-inline-block" id="liveClock" style="font-size: 0.78rem;">
             00:00:00 WITA
         </div>
     </div>
     <!-- Petugas Kasir Info & Aksi -->
     <div class="d-flex align-items-center gap-2">
         <!-- Tombol Mutasi Penjualan (Riwayat & Cetak Ulang Struk) -->
-        <a href="mutasi.php" class="btn btn-outline-info btn-sm rounded-pill px-3 py-1 fw-bold d-flex align-items-center gap-1 shadow-sm" style="font-size: 0.75rem;" title="Lihat Mutasi Penjualan & Cetak Ulang Struk [F7]">
+        <a href="mutasi.php" class="btn btn-outline-info btn-sm rounded-pill px-3 py-1 fw-bold d-flex align-items-center gap-1 shadow-sm" style="font-size: 0.76rem;" title="Lihat Mutasi Penjualan & Cetak Ulang Struk [F7]">
             <i class="bi bi-clock-history"></i>
             <span>Mutasi [F7]</span>
         </a>
 
         <!-- Tombol Pilih Tema -->
-        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-2 py-1 text-light d-flex align-items-center gap-1 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalPilihTema" title="Pilih Tema Warna (Terang, Kalem, Lembut, Gelap)">
+        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-1 fw-semibold d-flex align-items-center gap-1 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalPilihTema" title="Pilih Tema Warna (Terang, Kalem, Lembut, Gelap)">
             <i class="bi bi-palette2 text-warning"></i>
-            <span class="d-none d-md-inline" style="font-size: 0.75rem;">Tema</span>
+            <span class="d-none d-md-inline" style="font-size: 0.76rem;">Tema</span>
         </button>
         <?php if (in_array($user_active['role'], ['admin', 'superadmin'])): ?>
-            <a href="../admin/index.php" class="btn btn-outline-warning btn-sm rounded-pill px-2 py-0 fw-semibold" style="font-size: 0.75rem;">
+            <a href="../admin/index.php" class="btn btn-outline-warning btn-sm rounded-pill px-2 py-1 fw-bold" style="font-size: 0.76rem;">
                 <i class="bi bi-speedometer2 me-1"></i> Admin
             </a>
         <?php endif; ?>
-        <div class="d-flex align-items-center bg-dark border border-secondary px-2 py-1 rounded-pill">
-            <i class="bi bi-person-circle text-success me-1" style="font-size: 0.85rem;"></i>
+        <div class="d-flex align-items-center kasir-pill-surface px-2 py-1 rounded-pill">
+            <i class="bi bi-person-circle text-success me-1" style="font-size: 0.9rem;"></i>
             <div class="text-start">
-                <div class="fw-bold lh-1 text-white" style="font-size: 0.75rem;"><?= e($user_active['nama_lengkap']) ?></div>
+                <div class="fw-bold lh-1" style="font-size: 0.76rem; color: var(--text-main);"><?= e($user_active['nama_lengkap']) ?></div>
             </div>
         </div>
-        <a href="../logout.php" class="btn btn-outline-danger btn-sm rounded-circle p-1" style="width: 26px; height: 26px; display: flex; align-items: center; justify-content: center;" title="Keluar / Logout" onclick="return confirm('Keluar dari sesi kasir?');">
-            <i class="bi bi-power" style="font-size: 0.8rem;"></i>
+        <a href="../logout.php" class="btn btn-outline-danger btn-sm rounded-circle p-1" style="width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;" title="Keluar / Logout" onclick="return confirm('Keluar dari sesi kasir?');">
+            <i class="bi bi-power" style="font-size: 0.85rem;"></i>
         </a>
     </div>
 </header>
 <!-- MAIN CONTAINER POS COMPACT & LUAS -->
-<main class="container-fluid py-2 px-2 flex-grow-1">
+<main class="pos-main-container kasir-main">
     <?php if (!empty($_SESSION['flash_success'])): ?>
         <div class="alert alert-success alert-dismissible fade show shadow py-2 px-3 mb-2 small fw-semibold" role="alert">
             <i class="bi bi-check-circle-fill me-1"></i> <?= e($_SESSION['flash_success']) ?>
@@ -529,73 +776,69 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
             <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
         </div>
     <?php endif; ?>
-    <div class="row g-2">
+    <div class="pos-layout-grid">
         <!-- ======================================================== -->
         <!-- SEBELAH KIRI: MENU BARANG / KATALOG POS (LEBIH LUAS) -->
         <!-- ======================================================== -->
-        <div class="col-lg-8 col-xl-8 col-xxl-9">
+        <div class="pos-catalog-col">
             <!-- Filter & Search Bar Ringkas -->
-            <div class="card border-0 p-2 mb-2" style="background-color: var(--bg-card); border: 1px solid var(--border-color) !important; border-radius: 10px;">
-                <div class="row g-2 align-items-center">
-                    <div class="col-md-5">
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text bg-dark border-secondary text-secondary py-0"><i class="bi bi-search"></i></span>
-                            <input type="text" id="posSearch" class="form-control bg-dark border-secondary text-white py-1" placeholder="[F2] Cari nama barang / barcode..." autocomplete="off">
-                            <button class="btn btn-outline-secondary py-0" type="button" onclick="clearSearch()"><i class="bi bi-x-lg"></i></button>
-                        </div>
-                    </div>
-                    <div class="col-md-7">
-                        <!-- Kategori Pills Ringkas -->
-                        <div class="d-flex gap-1 overflow-x-auto pb-0" id="categoryPills">
-                            <button type="button" class="btn btn-sm btn-primary rounded-pill px-2 py-0 kat-btn active" style="font-size: 0.72rem;" data-kat="all" onclick="filterCategory('all', this)">
-                                Semua
-                            </button>
-                            <?php foreach ($kategori_list as $kat): ?>
-                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0 kat-btn text-nowrap" style="font-size: 0.72rem;" data-kat="<?= (int)$kat['id'] ?>" onclick="filterCategory(<?= (int)$kat['id'] ?>, this)">
-                                    <?= e($kat['nama_kategori']) ?>
-                                </button>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
+            <div class="pos-filter-bar">
+                <div class="pos-search-wrap">
+                    <span class="search-icon"><i class="bi bi-search"></i></span>
+                    <input type="text" id="posSearch" placeholder="[F2] Cari nama barang / barcode..." autocomplete="off">
+                    <button class="btn-clear-search" type="button" onclick="clearSearch()" title="Bersihkan pencarian"><i class="bi bi-x-lg"></i></button>
+                </div>
+                <!-- Kategori Pills Ringkas -->
+                <div class="pos-category-pills" id="categoryPills">
+                    <button type="button" class="kat-btn active" data-kat="all" onclick="filterCategory('all', this)">
+                        Semua
+                    </button>
+                    <?php foreach ($kategori_list as $kat): ?>
+                        <button type="button" class="kat-btn" data-kat="<?= (int)$kat['id'] ?>" onclick="filterCategory(<?= (int)$kat['id'] ?>, this)">
+                            <?= e($kat['nama_kategori']) ?>
+                        </button>
+                    <?php endforeach; ?>
                 </div>
             </div>
-            <!-- Product Grid: Muat Lebih Banyak Produk di Layar (2 s/d 6 Kolom) -->
-            <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-xl-5 row-cols-xxl-6 g-2" id="productGrid" style="max-height: calc(100vh - 125px); overflow-y: auto; padding-right: 2px;">
+            <!-- Product Grid: Dinamis & Responsif -->
+            <div class="pos-product-grid" id="productGrid">
                 <?php foreach ($produk_list as $p): ?>
                     <?php 
-                        $habis = ((int)$p['stok'] <= 0);
+                        $stok_val = (int)$p['stok'];
+                        $habis = ($stok_val <= 0);
+                        $low_stok = ($stok_val > 0 && $stok_val <= 5);
                         $kat_id = (int)($p['kategori_id'] ?? 0);
                         $sat_code = e($p['kode_satuan'] ?? ($p['nama_satuan'] ?? 'pcs'));
                     ?>
-                    <div class="col product-item" 
+                    <div class="product-item" 
                          data-id="<?= (int)$p['id'] ?>"
                          data-nama="<?= e($p['nama_produk']) ?>"
                          data-harga="<?= (float)$p['harga'] ?>"
-                         data-stok="<?= (int)$p['stok'] ?>"
+                         data-stok="<?= $stok_val ?>"
                          data-satuan="<?= $sat_code ?>"
                          data-kat="<?= $kat_id ?>">
-                        <div class="pos-product-card p-1 <?= $habis ? 'out-of-stock' : '' ?>" 
-                             onclick='addToCart(<?= (int)$p['id'] ?>, <?= json_encode($p['nama_produk']) ?>, <?= (float)$p['harga'] ?>, <?= (int)$p['stok'] ?>, <?= json_encode($sat_code) ?>)'>
-                            <div class="product-icon-wrap rounded mb-1">
+                        <div class="pos-product-card <?= $habis ? 'out-of-stock' : '' ?>" 
+                             onclick='addToCart(<?= (int)$p['id'] ?>, <?= json_encode($p['nama_produk']) ?>, <?= (float)$p['harga'] ?>, <?= $stok_val ?>, <?= json_encode($sat_code) ?>)'>
+                            <div class="product-icon-wrap">
                                 <?php if (!empty($p['foto']) && file_exists(__DIR__ . '/../' . $p['foto'])): ?>
-                                    <img src="../<?= e($p['foto']) ?>?v=<?= filemtime(__DIR__ . '/../' . $p['foto']) ?>" alt="Foto" class="rounded">
+                                    <img src="../<?= e($p['foto']) ?>?v=<?= filemtime(__DIR__ . '/../' . $p['foto']) ?>" alt="Foto">
                                 <?php else: ?>
                                     <img src="<?= e($logo_url_kasir) ?>" alt="Icon">
                                 <?php endif; ?>
-                                <span class="badge position-absolute top-0 end-0 m-1 <?= $habis ? 'bg-danger' : 'bg-secondary' ?>" style="font-size: 0.58rem; padding: 2px 4px;">
-                                    <?= $habis ? 'HABIS' : ((int)$p['stok'] . ' ' . $sat_code) ?>
+                                <span class="stock-badge <?= $habis ? 'empty' : ($low_stok ? 'low' : '') ?>">
+                                    <?= $habis ? 'HABIS' : ($stok_val . ' ' . $sat_code) ?>
                                 </span>
                             </div>
                             <div class="d-flex flex-column flex-grow-1 px-1 pb-1">
-                                <div class="product-title text-white text-truncate" title="<?= e($p['nama_produk']) ?>">
+                                <div class="product-title" title="<?= e($p['nama_produk']) ?>">
                                     <?= e($p['nama_produk']) ?>
                                 </div>
-                                <div class="mt-auto pt-1 d-flex justify-content-between align-items-center">
+                                <div class="product-price-row">
                                     <span class="product-price-tag">
                                         <?= rupiah($p['harga']) ?>
                                     </span>
-                                    <button type="button" class="btn btn-sm btn-primary rounded-circle p-0" style="width: 20px; height: 20px; font-size: 0.7rem; display: flex; align-items: center; justify-content: center;" <?= $habis ? 'disabled' : '' ?>>
-                                        <i class="bi bi-plus"></i>
+                                    <button type="button" class="btn-add-mini" <?= $habis ? 'disabled' : '' ?> aria-label="Tambah">
+                                        <i class="bi bi-plus-lg"></i>
                                     </button>
                                 </div>
                             </div>
@@ -607,8 +850,8 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
         <!-- ======================================================== -->
         <!-- SEBELAH KANAN: KERANJANG & AUTO TOTAL CERDAS COMPACT -->
         <!-- ======================================================== -->
-        <div class="col-lg-4 col-xl-4 col-xxl-3">
-            <div class="pos-cart-panel shadow p-2">
+        <div class="pos-cart-col">
+            <div class="pos-cart-panel">
                 <!-- Header Cart -->
                 <div class="d-flex justify-content-between align-items-center border-bottom border-secondary pb-1 mb-1">
                     <div>
@@ -631,8 +874,8 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
                     </select>
                 </div>
                 <!-- Daftar Item Belanja (Scrollable) -->
-                <div class="cart-items-scroll border rounded p-1 mb-1 bg-dark bg-opacity-40" style="border-color: var(--border-color) !important;">
-                    <table class="table table-sm table-dark table-borderless align-middle mb-0" style="font-size: 0.76rem;">
+                <div class="cart-items-scroll border rounded p-1 mb-2">
+                    <table class="table table-sm table-borderless align-middle mb-0" style="font-size: 0.78rem; background: transparent;">
                         <tbody id="cartTableBody">
                             <!-- Injected by JavaScript -->
                         </tbody>
@@ -680,8 +923,8 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
                     <input type="number" id="inputUangBayar" class="form-control bg-dark border-secondary text-white fw-bold font-monospace fs-6 text-end py-1" placeholder="0" min="0" oninput="calculateChange()">
                 </div>
                 <!-- Output Kembalian Otomatis -->
-                <div class="p-1 px-2 rounded mb-1 d-flex justify-content-between align-items-center" id="changeBox" style="background-color: #0f172a; border: 1px solid var(--border-color);">
-                    <span class="small fw-semibold text-secondary" style="font-size: 0.72rem;" id="changeLabel">Kembalian:</span>
+                <div class="pos-change-box p-2 rounded mb-2 d-flex justify-content-between align-items-center" id="changeBox">
+                    <span class="small fw-bold text-secondary" style="font-size: 0.76rem;" id="changeLabel">Kembalian:</span>
                     <span class="change-amount text-success" id="changeText">Rp 0</span>
                 </div>
                 <!-- Form Submit Tersembunyi -->
@@ -1078,9 +1321,9 @@ function renderCart() {
             const tr = document.createElement('tr');
             const subtotal = item.qty * item.harga;
             tr.innerHTML = `
-                <td style="max-width: 110px;">
-                    <div class="fw-semibold text-white text-truncate" title="${item.nama}">${item.nama}</div>
-                    <small class="text-secondary" style="font-size: 0.68rem;">${formatRupiah(item.harga)} / ${item.satuan || 'pcs'}</small>
+                <td style="max-width: 115px; background: transparent;">
+                    <div class="fw-bold text-truncate" style="color: var(--text-main);" title="${item.nama}">${item.nama}</div>
+                    <small class="text-secondary fw-medium" style="font-size: 0.7rem;">${formatRupiah(item.harga)} / ${item.satuan || 'pcs'}</small>
                 </td>
                 <td class="text-center" style="width: 88px; min-width: 88px;">
                     <div class="d-inline-flex align-items-center justify-content-center gap-1">
@@ -1266,11 +1509,9 @@ function clearSearch() {
 // Kategori Filter
 function filterCategory(katId, btn) {
     document.querySelectorAll('.kat-btn').forEach(b => {
-        b.classList.remove('active', 'btn-primary');
-        b.classList.add('btn-outline-secondary');
+        b.classList.remove('active');
     });
-    btn.classList.add('active', 'btn-primary');
-    btn.classList.remove('btn-outline-secondary');
+    btn.classList.add('active');
     let query = document.getElementById('posSearch').value.toLowerCase().trim();
     let items = document.querySelectorAll('.product-item');
     items.forEach(el => {
@@ -1281,6 +1522,16 @@ function filterCategory(katId, btn) {
         el.style.display = (matches && katMatches) ? 'block' : 'none';
     });
 }
+// Auto-fit tinggi panel Pesanan & Katalog mengikuti layar + skala zoom
+function updatePosLayoutHeight() {
+    const topbar = document.querySelector('.kasir-topbar');
+    const topbarH = topbar ? topbar.offsetHeight : 54;
+    const zoom = currentZoom || 1;
+    // Hitung ruang vertikal efektif dalam koordinat ter-zoom
+    const effectiveViewportH = window.innerHeight / zoom;
+    const availH = Math.max(460, Math.floor(effectiveViewportH - topbarH - 26));
+    document.documentElement.style.setProperty('--pos-avail-h', availH + 'px');
+}
 // Pengatur Skala / Kepadatan Layar (Zoom Level)
 let currentZoom = parseFloat(localStorage.getItem('pos_zoom') || 0.92);
 function applyZoom(zoomVal) {
@@ -1289,10 +1540,12 @@ function applyZoom(zoomVal) {
     const txt = document.getElementById('zoomPercentText');
     if (txt) txt.innerText = Math.round(currentZoom * 100) + '%';
     localStorage.setItem('pos_zoom', currentZoom);
+    updatePosLayoutHeight();
 }
 function adjustZoom(delta) {
     applyZoom(currentZoom + delta);
 }
+window.addEventListener('resize', updatePosLayoutHeight);
 // Terapkan zoom yang tersimpan saat pertama kali dibuka
 document.addEventListener('DOMContentLoaded', function() {
     applyZoom(currentZoom);

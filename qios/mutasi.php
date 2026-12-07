@@ -145,8 +145,8 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mutasi Penjualan Kasir - <?= e(get_app_name()) ?></title>
     <!-- Bootstrap 5.3 & Icons -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
     <style>
         :root {
             --bg-darker: #090d16;
@@ -556,7 +556,7 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
 </div>
 
 <!-- SCRIPTS & PRINTING ENGINE -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 <script>
 // Format Rupiah
 function formatRupiahJs(number) {
