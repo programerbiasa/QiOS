@@ -26,7 +26,7 @@ $sql = "
         p.created_at AS tanggal_transaksi,
         u.nama_lengkap AS nama_kasir,
         s.kode_satuan,
-        COALESCE(pd.harga_beli, pr.harga_beli, 0) AS harga_beli
+        COALESCE(NULLIF(pd.harga_beli, 0), pr.harga_beli, 0) AS harga_beli
     FROM pesanan_detail pd
     INNER JOIN pesanan p ON pd.pesanan_id = p.id
     LEFT JOIN users u ON p.user_id = u.id
@@ -73,13 +73,23 @@ try {
     // Hitung akumulasi laporan
     $total_barang_terjual = 0;
     $total_harga_jual     = 0;
+    $total_modal          = 0;
     $total_keuntungan     = 0;
+    $produk_tanpa_modal   = [];
     $order_map            = [];
 
     foreach ($item_list as $it) {
-        $total_barang_terjual += (int)($it['jumlah'] ?? 0);
-        $total_harga_jual     += (float)($it['subtotal'] ?? 0);
-        $total_keuntungan     += (float)($it['subtotal'] ?? 0) - ((float)($it['harga_beli'] ?? 0) * (int)($it['jumlah'] ?? 0));
+        $qty_it      = (int)($it['jumlah'] ?? 0);
+        $sub_it      = (float)($it['subtotal'] ?? 0);
+        $beli_it     = (float)($it['harga_beli'] ?? 0);
+        $modal_it    = $beli_it * $qty_it;
+        if ($beli_it <= 0 && !empty($it['nama_produk'])) {
+            $produk_tanpa_modal[$it['nama_produk']] = true;
+        }
+        $total_barang_terjual += $qty_it;
+        $total_harga_jual     += $sub_it;
+        $total_modal          += $modal_it;
+        $total_keuntungan     += ($sub_it - $modal_it);
 
         $pid = $it['pesanan_id'];
         if (!isset($order_map[$pid])) {
@@ -141,9 +151,10 @@ foreach ($item_list as $it) {
         'tanggal_transaksi' => date('d/m/Y H:i', strtotime($it['tanggal_transaksi'])),
         'kode_nota'         => $it['kode_pesanan'] ?? '',
         'nama_barang'       => $it['nama_produk'] ?? 'Barang',
+        'harga_beli'        => (float)($it['harga_beli'] ?? 0),
+        'harga_jual'        => (float)($it['harga_satuan'] ?? 0),
         'jumlah'            => (int)($it['jumlah'] ?? 1),
         'satuan'            => !empty($it['kode_satuan']) ? $it['kode_satuan'] : 'Pcs',
-        'harga_jual'        => (float)($it['harga_satuan'] ?? 0),
         'total_harga_jual'  => (float)($it['subtotal'] ?? 0),
         'keuntungan'        => (float)($it['subtotal'] ?? 0) - ((float)($it['harga_beli'] ?? 0) * (int)($it['jumlah'] ?? 0)),
         'kasir'             => $it['nama_kasir'] ?? 'Kasir',
@@ -256,6 +267,20 @@ foreach ($item_list as $it) {
     </form>
 </div>
 
+<?php if (!empty($produk_tanpa_modal)): ?>
+<div class="alert alert-warning d-flex align-items-center justify-content-between gap-2 py-2 px-3 mb-3 rounded-3 small no-print">
+    <div>
+        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+        <strong>Perhatian Harga Beli (Modal) Rp 0:</strong>
+        Produk berikut belum diisi harga belinya sehingga keuntungannya masih sama dengan harga jual:
+        <strong><?= e(implode(', ', array_keys($produk_tanpa_modal))) ?></strong>.
+    </div>
+    <a href="produk.php" class="btn btn-warning btn-sm rounded-pill fw-bold text-nowrap">
+        <i class="bi bi-pencil-square me-1"></i> Lengkapi Harga Beli
+    </a>
+</div>
+<?php endif; ?>
+
 <!-- Tabel Laporan Penjualan Barang -->
 <div class="card border-secondary shadow rounded-4 overflow-hidden mb-5">
     <div class="table-responsive">
@@ -265,11 +290,12 @@ foreach ($item_list as $it) {
                     <th scope="col" style="width: 50px;" class="text-center">No</th>
                     <th scope="col" style="width: 140px;">Tanggal Transaksi</th>
                     <th scope="col" style="width: 150px;">Kode Nota</th>
-                    <th scope="col">Nama Barang yang Terjual</th>
-                    <th scope="col" class="text-center" style="width: 110px;">Jumlah</th>
-                    <th scope="col" class="text-end" style="width: 140px;">Harga Jual</th>
-                    <th scope="col" class="text-end" style="width: 150px;">Total Harga Jual</th>
-                    <th scope="col" class="text-end" style="width: 140px;">Keuntungan</th>
+                    <th scope="col">Nama Barang</th>
+                    <th scope="col" class="text-end" style="width: 140px;">Harga Beli/Pokok</th>
+                    <th scope="col" class="text-end" style="width: 130px;">Harga Jual</th>
+                    <th scope="col" class="text-center" style="width: 120px;">Jumlah Terjual</th>
+                    <th scope="col" class="text-end" style="width: 145px;">Total Harga Jual</th>
+                    <th scope="col" class="text-end" style="width: 145px;">Keuntungan</th>
                     <th scope="col" style="width: 130px;">Kasir</th>
                     <th scope="col" class="text-center no-print" style="width: 90px;">Struk</th>
                 </tr>
@@ -277,7 +303,7 @@ foreach ($item_list as $it) {
             <tbody>
                 <?php if (empty($item_list)): ?>
                     <tr>
-                        <td colspan="10" class="text-center py-5 text-secondary">
+                        <td colspan="11" class="text-center py-5 text-secondary">
                             <i class="bi bi-inbox fs-1 d-block mb-2"></i>
                             Tidak ada data penjualan barang yang sesuai filter.
                         </td>
@@ -299,13 +325,20 @@ foreach ($item_list as $it) {
                             <td class="fw-semibold text-white">
                                 <?= e($row['nama_produk']) ?>
                             </td>
+                            <td class="text-end font-monospace">
+                                <?php if ((float)($row['harga_beli'] ?? 0) > 0): ?>
+                                    <span class="text-secondary"><?= rupiah($row['harga_beli']) ?></span>
+                                <?php else: ?>
+                                    <span class="badge bg-warning text-dark" title="Harga beli belum diisi di menu Produk">Rp 0 !</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-end text-light font-monospace">
+                                <?= rupiah($row['harga_satuan']) ?>
+                            </td>
                             <td class="text-center">
                                 <span class="badge bg-secondary bg-opacity-50 text-light px-2 py-1">
                                     <?= (int)$row['jumlah'] ?> <?= e($uom) ?>
                                 </span>
-                            </td>
-                            <td class="text-end text-light font-monospace">
-                                <?= rupiah($row['harga_satuan']) ?>
                             </td>
                             <td class="text-end fw-bold text-success font-monospace">
                                 <?= rupiah($row['subtotal']) ?>
@@ -337,10 +370,13 @@ foreach ($item_list as $it) {
                         <td colspan="4" class="text-end py-3 text-uppercase text-light">
                             <i class="bi bi-calculator me-2 text-info"></i>Total Keseluruhan :
                         </td>
+                        <td class="text-end py-3 text-secondary font-monospace small" title="Total Modal (Harga Beli x Jumlah)">
+                            <?= rupiah($total_modal ?? 0) ?>
+                        </td>
+                        <td class="text-end py-3 text-secondary">-</td>
                         <td class="text-center py-3 text-info fs-6">
                             <?= number_format($total_barang_terjual, 0, ',', '.') ?> <span class="small fw-normal text-secondary">Pcs</span>
                         </td>
-                        <td class="text-end py-3 text-secondary">-</td>
                         <td class="text-end py-3 text-success font-monospace fs-6">
                             <?= rupiah($total_harga_jual) ?>
                         </td>
@@ -600,15 +636,19 @@ function buildLaporanHtmlDoc(orientation) {
     const isLandscape = (orientation === 'landscape');
     const logoUrl = new URL(reportMeta.logoPath, window.location.href).href;
     let totalJumlah = 0;
+    let totalModal = 0;
     let totalHargaJual = 0;
     let totalKeuntungan = 0;
 
     let rowsHtml = '';
     if (!reportRows || reportRows.length === 0) {
-        rowsHtml = '<tr><td colspan="8" class="text-center" style="padding: 18px; color: #555;">Tidak ada data penjualan barang pada daftar.</td></tr>';
+        rowsHtml = '<tr><td colspan="9" class="text-center" style="padding: 18px; color: #555;">Tidak ada data penjualan barang pada daftar.</td></tr>';
     } else {
         reportRows.forEach(function(row, idx) {
-            totalJumlah += Number(row.jumlah || 0);
+            const qty = Number(row.jumlah || 0);
+            const hBeli = Number(row.harga_beli || 0);
+            totalJumlah += qty;
+            totalModal += (hBeli * qty);
             totalHargaJual += Number(row.total_harga_jual || 0);
             totalKeuntungan += Number(row.keuntungan || 0);
 
@@ -618,8 +658,9 @@ function buildLaporanHtmlDoc(orientation) {
                     <td class="text-center text-nowrap">${escapeHtmlPrint(row.tanggal_transaksi)}</td>
                     <td class="mono text-center">${escapeHtmlPrint(row.kode_nota)}</td>
                     <td>${escapeHtmlPrint(row.nama_barang)}</td>
-                    <td class="text-center text-nowrap">${row.jumlah} ${escapeHtmlPrint(row.satuan || 'Pcs')}</td>
+                    <td class="text-right mono text-nowrap">${formatRupiahJs(hBeli)}</td>
                     <td class="text-right mono text-nowrap">${formatRupiahJs(row.harga_jual)}</td>
+                    <td class="text-center text-nowrap">${qty} ${escapeHtmlPrint(row.satuan || 'Pcs')}</td>
                     <td class="text-right mono text-nowrap">${formatRupiahJs(row.total_harga_jual)}</td>
                     <td class="text-right mono text-nowrap">${formatRupiahJs(row.keuntungan || 0)}</td>
                 </tr>
@@ -631,8 +672,9 @@ function buildLaporanHtmlDoc(orientation) {
         <tfoot>
             <tr>
                 <td colspan="4" class="text-right bold">TOTAL KESELURUHAN :</td>
-                <td class="text-center bold text-nowrap">${totalJumlah} Pcs</td>
+                <td class="text-right mono bold text-nowrap">${formatRupiahJs(totalModal)}</td>
                 <td class="text-right bold">-</td>
+                <td class="text-center bold text-nowrap">${totalJumlah} Pcs</td>
                 <td class="text-right mono bold text-nowrap">${formatRupiahJs(totalHargaJual)}</td>
                 <td class="text-right mono bold text-nowrap">${formatRupiahJs(totalKeuntungan)}</td>
             </tr>
@@ -640,8 +682,8 @@ function buildLaporanHtmlDoc(orientation) {
     ` : '';
 
     const colWidths = isLandscape
-        ? ['4%', '14%', '14%', '26%', '9%', '11%', '11%', '11%']
-        : ['5%', '16%', '15%', '22%', '9%', '11%', '11%', '11%'];
+        ? ['4%', '13%', '13%', '21%', '10%', '10%', '9%', '10%', '10%']
+        : ['4%', '14%', '13%', '19%', '10%', '10%', '8%', '11%', '11%'];
 
     const colgroupHtml = '<colgroup>' + colWidths.map(w => `<col style="width: ${w};">`).join('') + '</colgroup>';
 
@@ -804,9 +846,10 @@ function buildLaporanHtmlDoc(orientation) {
                     <th>No</th>
                     <th>Tanggal Transaksi</th>
                     <th>Kode Nota</th>
-                    <th>Nama Barang yang Terjual</th>
-                    <th>Jumlah</th>
+                    <th>Nama Barang</th>
+                    <th>Harga Beli/Pokok</th>
                     <th>Harga Jual</th>
+                    <th>Jumlah Terjual</th>
                     <th>Total Harga Jual</th>
                     <th>Keuntungan</th>
                 </tr>

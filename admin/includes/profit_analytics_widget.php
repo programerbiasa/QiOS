@@ -16,7 +16,7 @@ try {
             p.harga AS harga_jual_master,
             COALESCE(SUM(CASE WHEN ord.id IS NOT NULL THEN pd.jumlah ELSE 0 END), 0) AS qty_terjual,
             COALESCE(SUM(CASE WHEN ord.id IS NOT NULL THEN pd.subtotal ELSE 0 END), 0) AS total_omzet_db,
-            COALESCE(SUM(CASE WHEN ord.id IS NOT NULL THEN COALESCE(pd.harga_beli, p.harga_beli, 0) * pd.jumlah ELSE 0 END), 0) AS total_modal_db
+            COALESCE(SUM(CASE WHEN ord.id IS NOT NULL THEN COALESCE(NULLIF(pd.harga_beli, 0), p.harga_beli, 0) * pd.jumlah ELSE 0 END), 0) AS total_modal_db
         FROM produk p
         LEFT JOIN pesanan_detail pd ON p.id = pd.produk_id
         LEFT JOIN pesanan ord ON pd.pesanan_id = ord.id AND ord.status = 'SELESAI'

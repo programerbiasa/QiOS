@@ -33,7 +33,7 @@ $sql = "
         p.created_at AS tanggal_transaksi,
         u.nama_lengkap AS nama_kasir,
         s.kode_satuan,
-        COALESCE(pd.harga_beli, pr.harga_beli, 0) AS harga_beli
+        COALESCE(NULLIF(pd.harga_beli, 0), pr.harga_beli, 0) AS harga_beli
     FROM pesanan_detail pd
     INNER JOIN pesanan p ON pd.pesanan_id = p.id
     LEFT JOIN users u ON p.user_id = u.id

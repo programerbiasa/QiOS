@@ -13,7 +13,7 @@
  */
 
 // Handle Switch Theme Request dari halaman mana saja
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'switch_theme') {
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action']) && $_POST['action'] === 'switch_theme') {
     $sel_theme = trim($_POST['theme'] ?? '');
     $available_themes = get_all_themes();
     if (array_key_exists($sel_theme, $available_themes)) {
@@ -294,7 +294,8 @@ function render_theme_styles() {
     $css .= ".form-text, .text-muted, .text-secondary { color: var(--text-muted) !important; }\n";
 
     // 2. Card, Modals & Surfaces
-    $css .= ".card, .pos-product-card, .pos-cart-panel, .stat-card, .login-card { background-color: var(--bg-card) !important; border-color: var(--border-color) !important; color: var(--text-main) !important; }\n";
+    $css .= ".card, .pos-cart-panel, .stat-card, .login-card { background-color: var(--bg-card) !important; border-color: var(--border-color) !important; color: var(--text-main) !important; }\n";
+    $css .= ".pos-product-card { background: transparent !important; border: none !important; box-shadow: none !important; color: var(--text-main) !important; }\n";
     $css .= ".admin-header, .kasir-topbar, .mutasi-topbar, .login-header { background-color: var(--bg-header) !important; border-color: var(--border-color) !important; }\n";
     $css .= ".admin-menubar { background: var(--bg-secondary) !important; }\n";
     $css .= ".admin-nav .nav-link { color: var(--text-muted) !important; }\n";
@@ -315,14 +316,14 @@ function render_theme_styles() {
     $css .= ".status-info-box, .theme-info-box { background-color: var(--bg-secondary) !important; border: 1.5px solid var(--border-color) !important; border-radius: 10px !important; color: var(--text-main) !important; }\n";
     $css .= ".status-info-box span, .status-info-box strong, .theme-info-box span, .theme-info-box strong { color: var(--text-main) !important; }\n";
 
-    // 6. Buttons & Active Category Pills
-    $css .= ".btn-primary, .kat-btn.active { background-color: var(--accent-primary) !important; border-color: var(--accent-primary) !important; color: #ffffff !important; font-weight: 600 !important; }\n";
-    $css .= ".btn-primary:hover, .kat-btn.active:hover { background-color: var(--accent-hover) !important; border-color: var(--accent-hover) !important; color: #ffffff !important; }\n";
+    // 6. Buttons
+    $css .= ".btn-primary { background-color: var(--accent-primary) !important; border-color: var(--accent-primary) !important; color: #ffffff !important; font-weight: 600 !important; }\n";
+    $css .= ".btn-primary:hover { background-color: var(--accent-hover) !important; border-color: var(--accent-hover) !important; color: #ffffff !important; }\n";
     $css .= ".text-info { color: var(--accent-cyan) !important; }\n";
 
     if ($is_light) {
         $css .= "/* === PENGATURAN MODE TERANG / KALEM / LEMBUT (WCAG AAA CONTRAST) === */\n";
-        $css .= ":root { --price-color: #047857; --bs-body-color: var(--text-main); --bs-body-bg: var(--bg-darker); --bs-border-color: var(--border-color); }\n";
+        $css .= ":root { --price-color: #047857; --kat-active-color: var(--accent-primary); --kat-active-glow: rgba(2, 132, 199, 0.38); --bs-body-color: var(--text-main); --bs-body-bg: var(--bg-darker); --bs-border-color: var(--border-color); }\n";
         // Warna teks pada background putih / terang (Tajam & Mudah Dibaca Mata)
         $css .= ".text-white:not(.btn):not(.badge):not(.badge-solid):not(.kat-btn.active) { color: var(--text-main) !important; }\n";
         $css .= ".text-light:not(.btn-primary):not(.btn-success):not(.btn-danger) { color: var(--text-main) !important; }\n";
@@ -386,11 +387,14 @@ function render_theme_styles() {
         $css .= ".pos-filter-bar { background-color: var(--bg-card) !important; border: 1.5px solid var(--border-color) !important; }\n";
         $css .= ".pos-search-wrap { background-color: #ffffff !important; border: 1.5px solid var(--border-color) !important; }\n";
         $css .= ".pos-search-wrap input { color: var(--text-main) !important; }\n";
-        $css .= ".pos-product-card { background-color: var(--bg-card) !important; border: 1.5px solid var(--border-color) !important; box-shadow: 0 2px 8px rgba(15,23,42,0.06) !important; }\n";
-        $css .= ".pos-product-card:hover:not(.out-of-stock) { border-color: var(--accent-primary) !important; box-shadow: 0 8px 18px rgba(15,23,42,0.12) !important; }\n";
-        $css .= ".product-icon-wrap { background: var(--bg-secondary) !important; }\n";
+        $css .= ".pos-product-card { background: transparent !important; border: none !important; box-shadow: none !important; }\n";
+        $css .= ".product-icon-wrap { background-color: var(--bg-card) !important; border: 1px solid rgba(15, 23, 42, 0.08) !important; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06) !important; }\n";
+        $css .= ".pos-product-card:hover:not(.out-of-stock) .product-icon-wrap { border-color: var(--accent-primary) !important; box-shadow: 0 12px 24px rgba(15, 23, 42, 0.12) !important; }\n";
         $css .= ".product-title { color: var(--text-main) !important; }\n";
-        $css .= ".product-price-tag { color: #047857 !important; }\n";
+        $css .= ".product-desc { color: var(--text-muted) !important; }\n";
+        $css .= ".product-price-tag { background-color: var(--bg-secondary) !important; color: var(--text-main) !important; border-color: rgba(15, 23, 42, 0.08) !important; }\n";
+        $css .= ".btn-add-mini { background-color: var(--bg-secondary) !important; color: var(--text-main) !important; border-color: rgba(15, 23, 42, 0.08) !important; }\n";
+        $css .= ".pos-product-card:hover:not(.out-of-stock) .btn-add-mini { background-color: var(--accent-primary) !important; color: #ffffff !important; border-color: var(--accent-primary) !important; }\n";
         $css .= ".stock-badge { background: rgba(255,255,255,0.95) !important; color: var(--text-main) !important; border: 1px solid var(--border-color) !important; }\n";
         $css .= ".stock-badge.low { background: #fef3c7 !important; color: #92400e !important; border-color: #f59e0b !important; }\n";
         $css .= ".stock-badge.empty { background: #dc2626 !important; color: #ffffff !important; border-color: #b91c1c !important; }\n";
@@ -407,7 +411,7 @@ function render_theme_styles() {
         $css .= ".login-card { box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.1) !important; border: 1.5px solid var(--border-color) !important; }\n";
     } else {
         $css .= "/* === PENGATURAN MODE GELAP (MIDNIGHT / EMERALD / SAPPHIRE / AMBER - WCAG AAA) === */\n";
-        $css .= ":root { --price-color: #34d399; --bs-body-color: var(--text-main); --bs-body-bg: var(--bg-darker); --bs-border-color: var(--border-color); }\n";
+        $css .= ":root { --price-color: #34d399; --kat-active-color: var(--accent-cyan); --kat-active-glow: rgba(56, 189, 248, 0.55); --bs-body-color: var(--text-main); --bs-body-bg: var(--bg-darker); --bs-border-color: var(--border-color); }\n";
         $css .= ".text-success { color: #34d399 !important; }\n";
         $css .= ".text-danger { color: #f87171 !important; }\n";
         $css .= ".text-warning { color: #fbbf24 !important; }\n";
@@ -423,9 +427,14 @@ function render_theme_styles() {
         $css .= ".pos-filter-bar { background-color: var(--bg-card) !important; border: 1px solid var(--border-color) !important; }\n";
         $css .= ".pos-search-wrap { background-color: var(--bg-darker) !important; border: 1px solid var(--border-color) !important; }\n";
         $css .= ".pos-search-wrap input { color: var(--text-main) !important; }\n";
-        $css .= ".product-icon-wrap { background: var(--bg-secondary) !important; }\n";
+        $css .= ".pos-product-card { background: transparent !important; border: none !important; box-shadow: none !important; }\n";
+        $css .= ".product-icon-wrap { background-color: var(--bg-card) !important; border: 1px solid var(--border-color) !important; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25) !important; }\n";
+        $css .= ".pos-product-card:hover:not(.out-of-stock) .product-icon-wrap { border-color: var(--accent-cyan) !important; box-shadow: 0 12px 26px rgba(0, 0, 0, 0.4) !important; }\n";
         $css .= ".product-title { color: var(--text-main) !important; }\n";
-        $css .= ".product-price-tag { color: #34d399 !important; }\n";
+        $css .= ".product-desc { color: var(--text-muted) !important; }\n";
+        $css .= ".product-price-tag { background-color: var(--bg-secondary) !important; color: #f8fafc !important; border-color: var(--border-color) !important; }\n";
+        $css .= ".btn-add-mini { background-color: var(--bg-secondary) !important; color: #f8fafc !important; border-color: var(--border-color) !important; }\n";
+        $css .= ".pos-product-card:hover:not(.out-of-stock) .btn-add-mini { background-color: var(--accent-primary) !important; color: #ffffff !important; border-color: var(--accent-primary) !important; }\n";
         $css .= ".stock-badge { background: rgba(9, 13, 22, 0.88) !important; color: #f1f5f9 !important; border: 1px solid var(--border-color) !important; }\n";
         $css .= ".stock-badge.low { background: rgba(245, 158, 11, 0.22) !important; color: #fde68a !important; border-color: #f59e0b !important; }\n";
         $css .= ".stock-badge.empty { background: #dc2626 !important; color: #ffffff !important; border-color: #ef4444 !important; }\n";

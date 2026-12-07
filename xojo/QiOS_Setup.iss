@@ -41,6 +41,7 @@ Name: "{app}"; Permissions: users-modify
 [Files]
 Source: "{#MySourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "qios_app_icon.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "config.ini"; DestDir: "{app}"; Flags: onlyifdoesntexist
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

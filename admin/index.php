@@ -50,7 +50,7 @@ try {
             COALESCE(SUM(CASE WHEN ord.id IS NOT NULL THEN pd.jumlah ELSE 0 END), 0) AS total_terjual,
             COALESCE(COUNT(DISTINCT ord.id), 0) AS frekuensi_beli,
             COALESCE(SUM(CASE WHEN ord.id IS NOT NULL THEN pd.subtotal ELSE 0 END), 0) AS total_omset,
-            COALESCE(SUM(CASE WHEN ord.id IS NOT NULL THEN pd.subtotal - (COALESCE(pd.harga_beli, p.harga_beli, 0) * pd.jumlah) ELSE 0 END), 0) AS total_keuntungan
+            COALESCE(SUM(CASE WHEN ord.id IS NOT NULL THEN pd.subtotal - (COALESCE(NULLIF(pd.harga_beli, 0), p.harga_beli, 0) * pd.jumlah) ELSE 0 END), 0) AS total_keuntungan
         FROM produk p
         LEFT JOIN pesanan_detail pd ON p.id = pd.produk_id
         LEFT JOIN pesanan ord ON pd.pesanan_id = ord.id AND ord.status = 'SELESAI'

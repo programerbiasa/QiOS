@@ -255,6 +255,23 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
     </div>
 </div>
 
+<?php
+$installer_filename = 'QiOS_Setup_v1.0.0_x64.exe';
+$installer_github_dl = 'https://github.com/programerbiasa/QiOS/raw/main/xojo/Builds%20-%20QiOS/Installer/QiOS_Setup_v1.0.0_x64.exe';
+$installer_github_repo = 'https://github.com/programerbiasa/QiOS';
+$installer_local_path = null;
+foreach ([
+    __DIR__ . '/downloads/' . $installer_filename,
+    __DIR__ . '/xojo/Builds - QiOS/Installer/' . $installer_filename
+] as $cand_path) {
+    if (file_exists($cand_path) && is_readable($cand_path) && filesize($cand_path) > 1000000) {
+        $installer_local_path = $cand_path;
+        break;
+    }
+}
+$installer_size_label = $installer_local_path ? number_format(filesize($installer_local_path) / (1024 * 1024), 2) . ' MB' : '~15.9 MB';
+$installer_date_label = $installer_local_path ? date('d M Y, H:i', filemtime($installer_local_path)) : 'Terbaru';
+?>
 <!-- Modal Download Aplikasi Desktop Kasir (Windows) -->
 <div class="modal fade" id="modalDownloadClient" tabindex="-1" aria-labelledby="modalDownloadClientLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -270,12 +287,12 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
                 <div class="d-flex align-items-center gap-3 p-3 rounded-3 mb-3" style="background: var(--bg-secondary) !important; border: 1px solid var(--border-color) !important;">
                     <img src="assets/images/qios_app_icon.png" alt="Icon QiOS" style="width: 56px; height: 56px; object-fit: contain;" class="rounded-3 shadow-sm">
                     <div>
-                        <h6 class="fw-bold mb-1 text-white">QiOS Desktop POS v1.0.0</h6>
-                        <p class="text-secondary small mb-2">Aplikasi kasir & kasir mandiri native Windows 64-bit dengan auto-sync ke server Raspberry Pi ini.</p>
+                        <h6 class="fw-bold mb-1" style="color: var(--text-main);">QiOS Desktop POS v1.0.0</h6>
+                        <p class="text-secondary small mb-2">Aplikasi kasir desktop native Windows 64-bit dengan auto-sync ke server Raspberry Pi &amp; cetak struk thermal 58mm.</p>
                         <div class="d-flex flex-wrap gap-1">
-                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 0.7rem;"><i class="bi bi-cpu me-1"></i> Windows 64-bit</span>
-                            <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.7rem;"><i class="bi bi-hdd me-1"></i> ~16 MB</span>
-                            <span class="badge bg-info-subtle text-info border border-info-subtle" style="font-size: 0.7rem;"><i class="bi bi-printer me-1"></i> Thermal POS & Scanner</span>
+                            <span class="badge bg-info"><i class="bi bi-cpu me-1"></i> Windows 64-bit</span>
+                            <span class="badge bg-success"><i class="bi bi-hdd me-1"></i> <?= e($installer_size_label) ?></span>
+                            <span class="badge bg-secondary"><i class="bi bi-calendar-check me-1"></i> <?= e($installer_date_label) ?></span>
                         </div>
                     </div>
                 </div>
@@ -291,45 +308,50 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
                                 <i class="bi bi-hdd-network-fill fs-5"></i>
                             </div>
                             <div>
-                                <div class="fw-bold text-white mb-0">Unduh Langsung dari Raspberry Pi</div>
-                                <div class="text-secondary small" style="font-size: 0.75rem;">Sangat cepat via jaringan LAN/WiFi lokal (Offline Ready)</div>
+                                <div class="fw-bold mb-0" style="color: var(--text-main);">Unduh Langsung dari Server Lokal</div>
+                                <div class="text-secondary small" style="font-size: 0.75rem;">
+                                    <?= $installer_local_path ? 'File tersedia di Raspberry Pi &bull; Cepat via LAN/WiFi (Offline)' : 'Otomatis dialihkan ke mirror GitHub jika file lokal belum ada' ?>
+                                </div>
                             </div>
                         </div>
-                        <span class="btn btn-sm btn-success px-3 rounded-pill fw-bold">
+                        <span class="btn btn-sm btn-success px-3 rounded-pill fw-bold text-nowrap">
                             <i class="bi bi-download me-1"></i> Unduh
                         </span>
                     </div>
                 </a>
 
-                <!-- Opsi 2: Repositori Resmi GitHub (Online) -->
-                <a href="https://github.com/programerbiasa/QiOS/raw/main/xojo/Builds%20-%20QiOS/Installer/QiOS_Setup_v1.0.0_x64.exe" target="_blank" rel="noopener noreferrer" class="text-decoration-none d-block mb-3">
+                <!-- Opsi 2: Direct Download dari GitHub (Online) -->
+                <a href="<?= e($installer_github_dl) ?>" target="_blank" rel="noopener noreferrer" class="text-decoration-none d-block mb-3">
                     <div class="p-3 rounded-3 border d-flex justify-content-between align-items-center" style="background: var(--bg-header) !important; border-color: var(--border-color) !important;">
                         <div class="d-flex align-items-center gap-3">
                             <div class="rounded-circle p-2 bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
                                 <i class="bi bi-github fs-5"></i>
                             </div>
                             <div>
-                                <div class="fw-bold text-white mb-0">Unduh dari GitHub (Online)</div>
-                                <div class="text-secondary small" style="font-size: 0.75rem;">Repositori publik programerbiasa/QiOS</div>
+                                <div class="fw-bold mb-0" style="color: var(--text-main);">Unduh Installer dari GitHub (Online)</div>
+                                <div class="text-secondary small" style="font-size: 0.75rem;">Direct download <code><?= e($installer_filename) ?></code> via GitHub</div>
                             </div>
                         </div>
-                        <span class="btn btn-sm btn-outline-primary px-3 rounded-pill fw-bold">
-                            <i class="bi bi-box-arrow-up-right me-1"></i> GitHub
+                        <span class="btn btn-sm btn-primary px-3 rounded-pill fw-bold text-nowrap">
+                            <i class="bi bi-cloud-download me-1"></i> GitHub
                         </span>
                     </div>
                 </a>
 
                 <!-- Panduan Singkat -->
                 <div class="p-3 rounded-3 bg-secondary bg-opacity-10 small border border-secondary border-opacity-25 text-secondary">
-                    <div class="fw-bold text-white mb-1"><i class="bi bi-info-circle me-1 text-info"></i> Petunjuk Singkat:</div>
+                    <div class="fw-bold mb-1" style="color: var(--text-main);"><i class="bi bi-info-circle me-1 text-info"></i> Petunjuk Singkat:</div>
                     <ol class="mb-0 ps-3">
-                        <li>Unduh dan buka file <code>QiOS_Setup_v1.0.0_x64.exe</code> di PC kasir Windows Anda.</li>
-                        <li>Ikuti petunjuk installer sampai selesai terpasang di desktop.</li>
-                        <li>Alamat IP Server otomatis disinkronkan ke <strong><code><?= e($_SERVER['HTTP_HOST'] ?? '127.0.0.1') ?></code></strong>.</li>
+                        <li>Unduh dan jalankan <code><?= e($installer_filename) ?></code> di PC kasir Windows 64-bit.</li>
+                        <li>Ikuti wizard installer sampai ikon <strong>QiOS</strong> muncul di Desktop.</li>
+                        <li>Hubungkan IP Server ke <strong><code><?= e($_SERVER['HTTP_HOST'] ?? '127.0.0.1') ?></code></strong>.</li>
                     </ol>
                 </div>
             </div>
-            <div class="modal-footer pt-3">
+            <div class="modal-footer pt-3 d-flex justify-content-between align-items-center">
+                <a href="<?= e($installer_github_repo) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold">
+                    <i class="bi bi-github me-1"></i> Buka Repo GitHub
+                </a>
                 <button type="button" class="btn btn-secondary btn-sm rounded-pill px-4" data-bs-dismiss="modal">Tutup</button>
             </div>
         </div>

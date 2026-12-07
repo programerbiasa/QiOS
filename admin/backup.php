@@ -5,6 +5,79 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/auth.php';
 require_admin();
 
+$current_user_backup = current_user();
+$is_superadmin = (!empty($current_user_backup) && ($current_user_backup['role'] ?? '') === 'superadmin');
+
+// Helper Buat Backup SQL (Bisa dipakai ulang untuk backup manual & auto-backup sebelum reset)
+function qios_create_sql_backup($pdo, $db_host, $db_port, $db_user, $db_pass, $db_name, $filepath, &$error_msg = '') {
+    $success = false;
+    $error_msg = '';
+
+    // Metode 1: mysqldump CLI
+    if (function_exists('exec')) {
+        $cmd = sprintf(
+            'mysqldump --host=%s --port=%s --user=%s --password=%s --routines --triggers --single-transaction %s > %s 2>&1',
+            escapeshellarg($db_host),
+            escapeshellarg($db_port),
+            escapeshellarg($db_user),
+            escapeshellarg($db_pass),
+            escapeshellarg($db_name),
+            escapeshellarg($filepath)
+        );
+        $output = [];
+        $retval = 0;
+        @exec($cmd, $output, $retval);
+        if ($retval === 0 && file_exists($filepath) && filesize($filepath) > 0) {
+            $success = true;
+        } else {
+            $error_msg = implode("\n", $output);
+        }
+    }
+
+    // Metode 2: Fallback Pure PHP PDO
+    if (!$success) {
+        try {
+            $fp = fopen($filepath, 'w');
+            if (!$fp) {
+                throw new Exception("Tidak dapat menulis file backup ke {$filepath}");
+            }
+            fwrite($fp, "-- QiOS Cendekia - Database Backup (PHP PDO Engine)\n");
+            fwrite($fp, "-- Database: `{$db_name}` | Tanggal: " . date('Y-m-d H:i:s') . "\n\n");
+            fwrite($fp, "SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS = 0;\n\n");
+
+            $tables = $pdo->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN);
+            foreach ($tables as $table) {
+                fwrite($fp, "DROP TABLE IF EXISTS `{$table}`;\n");
+                $create_row = $pdo->query("SHOW CREATE TABLE `{$table}`")->fetch(PDO::FETCH_NUM);
+                fwrite($fp, $create_row[1] . ";\n\n");
+
+                $rows = $pdo->query("SELECT * FROM `{$table}`")->fetchAll(PDO::FETCH_NUM);
+                if (count($rows) > 0) {
+                    foreach (array_chunk($rows, 100) as $chunk) {
+                        $insert_vals = [];
+                        foreach ($chunk as $row) {
+                            $vals = array_map(fn($v) => $v === null ? 'NULL' : $pdo->quote($v), $row);
+                            $insert_vals[] = "(" . implode(", ", $vals) . ")";
+                        }
+                        fwrite($fp, "INSERT INTO `{$table}` VALUES \n" . implode(",\n", $insert_vals) . ";\n");
+                    }
+                    fwrite($fp, "\n");
+                }
+            }
+            fwrite($fp, "SET FOREIGN_KEY_CHECKS = 1;\n");
+            fclose($fp);
+            if (file_exists($filepath) && filesize($filepath) > 0) {
+                $success = true;
+            }
+        } catch (Exception $e) {
+            $success = false;
+            $error_msg = $e->getMessage();
+        }
+    }
+
+    return $success;
+}
+
 // Path Direktori Penyimpanan Backup
 $backup_dir = __DIR__ . '/../backups';
 if (!is_dir($backup_dir)) {
@@ -280,6 +353,117 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: backup.php');
         exit;
     }
+
+    // --- D. RESET DATABASE KOSONGAN / RESET TRANSAKSI (KHUSUS SUPERADMIN) ---
+    if ($action === 'reset_empty_db' || $action === 'reset_transactions') {
+        if (!$is_superadmin) {
+            $_SESSION['flash_error'] = 'Akses ditolak! Fitur reset database hanya diperbolehkan untuk Superadmin.';
+            header('Location: backup.php');
+            exit;
+        }
+
+        $confirm_text = strtoupper(trim($_POST['confirm_text'] ?? ''));
+        $confirm_pass = (string)($_POST['confirm_password'] ?? '');
+
+        if ($confirm_text !== 'RESET') {
+            $_SESSION['flash_error'] = 'Konfirmasi gagal! Anda harus mengetik kata RESET dengan benar.';
+            header('Location: backup.php');
+            exit;
+        }
+
+        // Verifikasi password Superadmin aktif dari database
+        $stmt_u = $pdo->prepare("SELECT id, username, password, role FROM users WHERE id = ? AND role = 'superadmin' LIMIT 1");
+        $stmt_u->execute([(int)$current_user_backup['id']]);
+        $sa_row = $stmt_u->fetch();
+
+        if (!$sa_row || !password_verify($confirm_pass, $sa_row['password'])) {
+            $_SESSION['flash_error'] = 'Password Superadmin salah! Reset database dibatalkan.';
+            header('Location: backup.php');
+            exit;
+        }
+
+        // 1. Auto-Backup Wajib sebelum Reset
+        $pre_backup_file = 'pre_reset_' . $db_name . '_' . date('Y-m-d_His') . '.sql';
+        $pre_backup_path = $backup_dir . '/' . $pre_backup_file;
+        $pre_err = '';
+        if (!qios_create_sql_backup($pdo, $db_host, $db_port, $db_user, $db_pass, $db_name, $pre_backup_path, $pre_err)) {
+            @unlink($pre_backup_path);
+            $_SESSION['flash_error'] = 'Reset dibatalkan karena auto-backup pengaman gagal dibuat: ' . ($pre_err ?: 'Periksa izin folder backups.');
+            header('Location: backup.php');
+            exit;
+        }
+
+        // 2. Eksekusi Reset sesuai mode
+        try {
+            $existing_tables = $pdo->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN);
+            $pdo->exec("SET FOREIGN_KEY_CHECKS = 0;");
+
+            if ($action === 'reset_transactions') {
+                foreach (['pesanan_detail', 'pesanan'] as $tbl) {
+                    if (in_array($tbl, $existing_tables, true)) {
+                        $pdo->exec("TRUNCATE TABLE `{$tbl}`");
+                    }
+                }
+                $pdo->exec("SET FOREIGN_KEY_CHECKS = 1;");
+                $_SESSION['flash_success'] = "Data transaksi berhasil dikosongkan! Backup pengaman tersimpan di: {$pre_backup_file}";
+            } else {
+                // Reset Database Kosongan: kosongkan transaksi, chat, produk; pertahankan kategori, satuan lengkap & login superadmin
+                foreach (['pesanan_detail', 'pesanan', 'chat_messages', 'produk'] as $tbl) {
+                    if (in_array($tbl, $existing_tables, true)) {
+                        $pdo->exec("TRUNCATE TABLE `{$tbl}`");
+                    }
+                }
+                if (in_array('users', $existing_tables, true)) {
+                    $pdo->exec("DELETE FROM `users` WHERE `role` != 'superadmin'");
+                }
+                // Pastikan master Kategori standar lengkap tersedia (tanpa menghapus kategori yang sudah ada)
+                if (in_array('kategori', $existing_tables, true)) {
+                    $default_kats = [
+                        ['Makanan', 'Aneka makanan berat, roti, gorengan, dan mie instan'],
+                        ['Minuman', 'Air mineral, kopi, teh, susu, dan minuman kemasan'],
+                        ['Snack', 'Makanan ringan, biskuit, jajanan, dan keripik'],
+                        ['ATK & Buku', 'Alat tulis kantor, buku tulis, dan perlengkapan sekolah'],
+                        ['Seragam & Atribut', 'Seragam sekolah, topi, dasi, dan perlengkapan siswa'],
+                        ['Lain-lain', 'Kebutuhan umum dan perlengkapan harian'],
+                    ];
+                    $stmt_k = $pdo->prepare("INSERT IGNORE INTO `kategori` (`nama_kategori`, `deskripsi`) VALUES (?, ?)");
+                    foreach ($default_kats as $dk) {
+                        $stmt_k->execute($dk);
+                    }
+                }
+                // Pastikan master Satuan standar lengkap tersedia (tanpa menghapus satuan yang sudah ada)
+                if (in_array('satuan', $existing_tables, true)) {
+                    $default_sats = [
+                        ['Pieces', 'Pcs', 'Satuan umum per buah/biji'],
+                        ['Botol', 'Btl', 'Kemasan botol cairan/minuman'],
+                        ['Bungkus', 'Bks', 'Kemasan sachet/bungkus/kantong'],
+                        ['Kaleng', 'Klg', 'Kemasan kaleng minuman/makanan'],
+                        ['Porsi / Cup', 'Cup', 'Porsi sajian makanan atau minuman'],
+                        ['Pak / Pack', 'Pak', 'Kemasan paket atau pack isi beberapa item'],
+                        ['Kotak / Box', 'Box', 'Kemasan kotak atau boks'],
+                        ['Dus / Karton', 'Dus', 'Kemasan kardus atau karton besar'],
+                        ['Setel', 'Stl', 'Satu setel pakaian/seragam'],
+                        ['Lusin', 'Lsn', '12 buah dalam satu lusin'],
+                        ['Rim', 'Rim', '500 lembar kertas'],
+                        ['Kilogram', 'Kg', 'Satuan berat kilogram'],
+                        ['Liter', 'Ltr', 'Satuan volume liter'],
+                    ];
+                    $stmt_s = $pdo->prepare("INSERT IGNORE INTO `satuan` (`nama_satuan`, `kode_satuan`, `deskripsi`) VALUES (?, ?, ?)");
+                    foreach ($default_sats as $ds) {
+                        $stmt_s->execute($ds);
+                    }
+                }
+                $pdo->exec("SET FOREIGN_KEY_CHECKS = 1;");
+                $_SESSION['flash_success'] = "Database berhasil di-reset KOSONGAN (Transaksi, Produk, Chat & User biasa dikosongkan; Kategori, Satuan lengkap & Superadmin tetap tersedia)! Backup pengaman: {$pre_backup_file}";
+            }
+        } catch (Exception $e) {
+            try { $pdo->exec("SET FOREIGN_KEY_CHECKS = 1;"); } catch (Exception $ignore) {}
+            $_SESSION['flash_error'] = 'Gagal mereset database: ' . $e->getMessage() . " (Backup aman: {$pre_backup_file})";
+        }
+
+        header('Location: backup.php');
+        exit;
+    }
 }
 
 // ========================================================
@@ -544,6 +728,60 @@ require_once __DIR__ . '/includes/admin_header.php';
     </div>
 </div>
 
+<?php if ($is_superadmin): ?>
+<!-- ZONA BERBAHAYA: RESET DATABASE (KHUSUS SUPERADMIN) -->
+<div class="card border-danger shadow-sm rounded-4 overflow-hidden mb-4">
+    <div class="card-header bg-danger bg-opacity-10 border-danger py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-shield-fill-exclamation text-danger fs-5"></i>
+            <h5 class="fw-bold text-danger mb-0">Reset Database (Khusus Superadmin)</h5>
+        </div>
+        <span class="badge bg-danger">Zona Berbahaya &bull; Auto-Backup Aktif</span>
+    </div>
+    <div class="card-body p-4">
+        <p class="text-secondary small mb-3">
+            Fitur ini hanya tampil untuk akun <strong>Superadmin</strong>. Sebelum proses reset dijalankan, sistem secara otomatis membuat <strong>file backup pengaman (.sql)</strong> di server agar data tetap dapat dipulihkan sewaktu-waktu.
+        </p>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="p-3 rounded-3 border border-warning h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <h6 class="fw-bold text-warning mb-1">
+                            <i class="bi bi-receipt-cutoff me-1"></i> Reset Data Transaksi Saja
+                        </h6>
+                        <p class="small text-secondary mb-3">
+                            Mengosongkan riwayat penjualan (<code>pesanan</code> &amp; <code>pesanan_detail</code>) mulai dari 0. Data produk, kategori, satuan, dan seluruh akun pengguna tetap aman.
+                        </p>
+                    </div>
+                    <div>
+                        <button type="button" class="btn btn-outline-warning btn-sm rounded-pill px-3 fw-bold" onclick="openResetModal('reset_transactions')">
+                            <i class="bi bi-eraser-fill me-1"></i> Kosongkan Transaksi
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 rounded-3 border border-danger h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <h6 class="fw-bold text-danger mb-1">
+                            <i class="bi bi-database-x me-1"></i> Reset Database Kosongan (Fresh Start)
+                        </h6>
+                        <p class="small text-secondary mb-3">
+                            Mengosongkan <strong>seluruh transaksi, produk, chat, dan user kasir/admin biasa</strong>. Tetap mempertahankan <strong>akun login Superadmin</strong>, master <strong>Kategori &amp; Satuan lengkap</strong>, serta pengaturan aplikasi.
+                        </p>
+                    </div>
+                    <div>
+                        <button type="button" class="btn btn-danger btn-sm rounded-pill px-3 fw-bold" onclick="openResetModal('reset_empty_db')">
+                            <i class="bi bi-exclamation-octagon-fill me-1"></i> Reset Database Kosongan
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
 <!-- ======================================================== -->
 <!-- MODAL KONFIRMASI RESTORE DARI SERVER -->
 <!-- ======================================================== -->
@@ -635,7 +873,74 @@ require_once __DIR__ . '/includes/admin_header.php';
     </div>
 </div>
 
+<?php if ($is_superadmin): ?>
+<!-- ======================================================== -->
+<!-- MODAL KONFIRMASI RESET DATABASE (KHUSUS SUPERADMIN) -->
+<!-- ======================================================== -->
+<div class="modal fade" id="modalResetDatabase" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-danger shadow-lg rounded-4">
+            <div class="modal-header border-danger bg-danger bg-opacity-10">
+                <h5 class="modal-title fw-bold text-danger" id="reset_modal_title">
+                    <i class="bi bi-exclamation-octagon-fill me-1"></i> Konfirmasi Reset Database
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="backup.php" method="POST" autocomplete="off">
+                <div class="modal-body p-4">
+                    <input type="hidden" name="action" id="reset_action_input" value="reset_empty_db">
+
+                    <div class="alert alert-danger small py-2 mb-3" id="reset_modal_desc">
+                        Seluruh data transaksi, produk, chat, dan akun non-superadmin akan dikosongkan. Akun Superadmin, master Kategori &amp; Satuan lengkap, serta pengaturan aplikasi tetap dipertahankan.
+                    </div>
+                    <div class="alert alert-info small py-2 mb-3">
+                        <i class="bi bi-shield-check me-1"></i> Sistem akan otomatis menyimpan <strong>backup .sql</strong> terlebih dahulu sebelum menghapus data.
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">1. Ketik kata <code class="text-danger">RESET</code> untuk konfirmasi:</label>
+                        <input type="text" name="confirm_text" id="reset_confirm_text" class="form-control font-monospace fw-bold" placeholder="Ketik RESET" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold">2. Masukkan Password Superadmin Anda:</label>
+                        <input type="password" name="confirm_password" id="reset_confirm_password" class="form-control" placeholder="Password Superadmin" required>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-danger rounded-pill px-4 fw-bold" id="reset_submit_btn">
+                        <i class="bi bi-trash3-fill me-1"></i> Jalankan Reset Sekarang
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
 <script>
+function openResetModal(mode) {
+    const actionInput = document.getElementById('reset_action_input');
+    const titleEl = document.getElementById('reset_modal_title');
+    const descEl = document.getElementById('reset_modal_desc');
+    const txtInput = document.getElementById('reset_confirm_text');
+    const passInput = document.getElementById('reset_confirm_password');
+    if (!actionInput) return;
+
+    actionInput.value = mode;
+    if (txtInput) txtInput.value = '';
+    if (passInput) passInput.value = '';
+
+    if (mode === 'reset_transactions') {
+        titleEl.innerHTML = '<i class="bi bi-eraser-fill me-1"></i> Konfirmasi Reset Transaksi';
+        descEl.innerHTML = 'Seluruh riwayat penjualan (<strong>pesanan</strong> &amp; <strong>pesanan_detail</strong>) akan dikosongkan mulai dari 0. Produk, kategori, satuan, dan akun pengguna tetap aman.';
+    } else {
+        titleEl.innerHTML = '<i class="bi bi-exclamation-octagon-fill me-1"></i> Konfirmasi Reset Database Kosongan';
+        descEl.innerHTML = 'Seluruh <strong>transaksi, produk, chat, serta akun kasir/admin biasa</strong> akan dikosongkan. <strong>Akun login Superadmin</strong>, master <strong>Kategori &amp; Satuan lengkap</strong>, serta pengaturan aplikasi tetap dipertahankan.';
+    }
+    new bootstrap.Modal(document.getElementById('modalResetDatabase')).show();
+}
+
 function confirmServerRestore(filename) {
     document.getElementById('restore_server_filename').innerText = filename;
     document.getElementById('restore_server_input').value = filename;

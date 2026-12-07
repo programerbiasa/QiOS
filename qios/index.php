@@ -282,17 +282,40 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
             color: var(--text-main);
         }
 
-        /* Layout Utama POS (Resilient CSS Grid, tidak bergantung penuh pada Bootstrap) */
+        /* Flash Alert Mengambang (Tidak menggeser / memotong box Pesanan!) */
+        .pos-flash-stack {
+            position: fixed;
+            top: 58px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1045;
+            width: min(560px, calc(100vw - 32px));
+            pointer-events: none;
+        }
+        .pos-flash-stack .alert {
+            pointer-events: auto;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25) !important;
+            border-radius: 10px;
+            margin-bottom: 6px;
+        }
+        @media (min-width: 992px) {
+            body {
+                height: 100vh;
+                overflow: hidden;
+            }
+        }
+        /* Layout Utama POS (Resilient CSS Grid, pas 100% sesuai layar) */
         .pos-main-container {
-            padding: 12px 16px;
+            padding: 10px 14px;
             flex: 1 1 auto;
             width: 100%;
+            min-height: 0;
         }
         .pos-layout-grid {
             display: grid;
             grid-template-columns: minmax(0, 1fr) 370px;
             gap: 14px;
-            align-items: start;
+            align-items: stretch;
         }
         @media (max-width: 991.98px) {
             .pos-layout-grid {
@@ -300,27 +323,27 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
             }
         }
 
-        /* Filter & Search Bar */
+        /* Filter & Search Bar (Pencarian memanjang penuh + Kategori elegan di bawahnya) */
         .pos-filter-bar {
             background-color: var(--bg-card);
             border: 1px solid var(--border-color);
             border-radius: 12px;
-            padding: 10px 12px;
+            padding: 10px 14px 8px 14px;
             margin-bottom: 12px;
             display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            align-items: center;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+            flex-direction: column;
+            gap: 8px;
+            align-items: stretch;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
         }
         .pos-search-wrap {
-            flex: 1 1 260px;
-            max-width: 380px;
+            width: 100%;
+            max-width: none;
             display: flex;
             align-items: center;
             background: var(--bg-darker);
             border: 1.5px solid var(--border-color);
-            border-radius: 8px;
+            border-radius: 10px;
             overflow: hidden;
             transition: border-color 0.15s, box-shadow 0.15s;
         }
@@ -329,18 +352,19 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
             box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
         }
         .pos-search-wrap .search-icon {
-            padding: 0 10px;
+            padding: 0 12px;
             color: var(--text-muted);
             display: flex;
             align-items: center;
+            font-size: 0.95rem;
         }
         .pos-search-wrap input {
             flex: 1;
             background: transparent;
             border: none;
             color: var(--text-main);
-            padding: 7px 6px;
-            font-size: 0.85rem;
+            padding: 9px 6px;
+            font-size: 0.88rem;
             font-weight: 500;
             outline: none;
         }
@@ -352,71 +376,94 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
             background: transparent;
             border: none;
             color: var(--text-muted);
-            padding: 6px 10px;
+            padding: 6px 12px;
             cursor: pointer;
         }
         .pos-search-wrap .btn-clear-search:hover {
             color: var(--text-main);
         }
         .pos-category-pills {
-            flex: 2 1 320px;
+            width: 100%;
             display: flex;
-            gap: 6px;
+            gap: 18px;
             overflow-x: auto;
-            padding-bottom: 2px;
+            padding: 2px 4px 6px 4px;
             align-items: center;
+            border-bottom: 1px solid var(--border-color);
         }
         .kat-btn {
-            background: var(--bg-secondary);
-            border: 1.5px solid var(--border-color);
-            color: var(--text-main);
-            border-radius: 999px;
-            padding: 5px 13px;
-            font-size: 0.76rem;
+            position: relative;
+            background: transparent !important;
+            border: none !important;
+            border-radius: 0 !important;
+            color: var(--text-muted);
+            padding: 5px 2px 7px 2px;
+            font-size: 0.82rem;
             font-weight: 600;
+            letter-spacing: 0.01em;
             white-space: nowrap;
             cursor: pointer;
-            transition: all 0.15s ease;
+            transition: color 0.18s ease, transform 0.18s ease;
+        }
+        .kat-btn::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 2.5px;
+            border-radius: 99px;
+            background: transparent;
+            box-shadow: none;
+            transform: scaleX(0.4);
+            opacity: 0;
+            transition: all 0.2s ease;
         }
         .kat-btn:hover {
-            border-color: var(--accent-primary, var(--accent-cyan));
             color: var(--text-main);
-            filter: brightness(1.06);
+        }
+        .kat-btn:hover::after {
+            background: var(--border-color);
+            transform: scaleX(1);
+            opacity: 0.7;
         }
         .kat-btn.active {
-            background: var(--accent-primary, #0284c7);
-            border-color: var(--accent-primary, #0284c7);
-            color: #ffffff;
-            box-shadow: 0 2px 10px rgba(2, 132, 199, 0.28);
+            color: var(--kat-active-color, var(--accent-primary, #0284c7)) !important;
+            font-weight: 700 !important;
+            text-shadow: 0 3px 10px var(--kat-active-glow, rgba(2, 132, 199, 0.28));
+        }
+        .kat-btn.active::after {
+            background: linear-gradient(90deg, transparent 0%, var(--kat-active-color, var(--accent-primary, #0284c7)) 20%, var(--kat-active-color, var(--accent-primary, #0284c7)) 80%, transparent 100%);
+            box-shadow: 0 4px 10px var(--kat-active-glow, rgba(2, 132, 199, 0.55));
+            transform: scaleX(1);
+            opacity: 1;
         }
 
-        /* Grid Produk Kiri Compact & Dinamis (Auto ikut tinggi layar) */
+        /* Grid Produk Kiri: Gaya Kafe Minimalis Elegan (Seperti Referensi) */
         .pos-product-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
-            gap: 10px;
-            max-height: calc(var(--pos-avail-h, calc(100vh - 74px)) - 68px);
+            grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+            gap: 20px 16px;
+            max-height: var(--pos-grid-h, calc(100vh - 165px));
             overflow-y: auto;
-            padding: 2px 4px 12px 2px;
+            padding: 6px 6px 18px 4px;
         }
         .pos-product-card {
-            background-color: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
+            background: transparent;
+            border: none;
+            border-radius: 18px;
             cursor: pointer;
-            transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+            transition: transform 0.18s ease;
             user-select: none;
-            overflow: hidden;
             display: flex;
             flex-direction: column;
+            align-items: center;
+            text-align: center;
             height: 100%;
-            padding: 6px;
+            padding: 2px;
         }
         .pos-product-card:hover:not(.out-of-stock) {
-            transform: translateY(-3px);
-            background-color: var(--bg-card-hover);
-            border-color: var(--accent-cyan);
-            box-shadow: 0 8px 20px rgba(14, 165, 233, 0.18);
+            transform: translateY(-4px);
         }
         .pos-product-card:active:not(.out-of-stock) {
             transform: scale(0.97);
@@ -424,41 +471,49 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
         .pos-product-card.out-of-stock {
             opacity: 0.45;
             cursor: not-allowed;
-            border-color: rgba(239, 68, 68, 0.5);
         }
-        /* Ukuran Gambar Produk Proporsional */
+        /* Kotak Foto Produk Lembut Membulat */
         .product-icon-wrap {
-            height: 76px;
-            background: var(--bg-secondary);
-            border-radius: 8px;
+            width: 100%;
+            aspect-ratio: 1 / 0.92;
+            max-height: 152px;
+            background: var(--bg-card);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 20px;
             display: flex;
             align-items: center;
             justify-content: center;
             position: relative;
-            margin-bottom: 6px;
+            margin-bottom: 10px;
             overflow: hidden;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+            transition: box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .pos-product-card:hover:not(.out-of-stock) .product-icon-wrap {
+            border-color: var(--accent-primary, var(--accent-cyan));
+            box-shadow: 0 12px 26px rgba(15, 23, 42, 0.13);
         }
         .product-icon-wrap img {
-            width: 56px;
-            height: 56px;
-            aspect-ratio: 1 / 1;
-            object-fit: cover;
-            border-radius: 8px;
-            transition: transform 0.2s ease;
+            width: 78%;
+            height: 78%;
+            object-fit: contain;
+            border-radius: 14px;
+            transition: transform 0.22s ease;
+            filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.14));
         }
         .pos-product-card:hover:not(.out-of-stock) .product-icon-wrap img {
-            transform: scale(1.06);
+            transform: scale(1.07);
         }
         .stock-badge {
             position: absolute;
-            top: 4px;
-            right: 4px;
-            font-size: 0.62rem;
+            top: 8px;
+            right: 8px;
+            font-size: 0.64rem;
             font-weight: 700;
-            padding: 2px 6px;
+            padding: 2px 8px;
             border-radius: 999px;
-            background: rgba(15, 23, 42, 0.85);
-            border: 1px solid rgba(255,255,255,0.1);
+            background: rgba(15, 23, 42, 0.82);
+            border: 1px solid rgba(255,255,255,0.12);
             color: #e2e8f0;
             backdrop-filter: blur(4px);
         }
@@ -468,52 +523,76 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
             color: #fbbf24;
         }
         .stock-badge.empty {
-            background: rgba(239, 68, 68, 0.85);
+            background: rgba(239, 68, 68, 0.9);
             border-color: #ef4444;
             color: #fff;
         }
         .product-title {
-            font-size: 0.78rem;
-            line-height: 1.3;
-            font-weight: 600;
+            font-size: 0.92rem;
+            line-height: 1.28;
+            font-weight: 700;
             color: var(--text-main);
+            text-align: center;
             display: -webkit-box;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
             overflow: hidden;
-            min-height: 2.05em;
+            margin-bottom: 3px;
+        }
+        .product-desc {
+            font-size: 0.72rem;
+            line-height: 1.3;
+            font-style: italic;
+            color: var(--text-muted);
+            text-align: center;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            margin-bottom: 8px;
+            padding: 0 4px;
         }
         .product-price-row {
             margin-top: auto;
-            padding-top: 6px;
+            padding-top: 2px;
             display: flex;
-            justify-content: space-between;
+            justify-content: center;
             align-items: center;
-            gap: 4px;
+            gap: 7px;
+            width: 100%;
         }
         .product-price-tag {
-            font-size: 0.85rem;
-            font-weight: 800;
-            color: var(--price-color, #10b981);
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-main);
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            padding: 4px 12px;
+            white-space: nowrap;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            letter-spacing: -0.01em;
         }
         .btn-add-mini {
-            width: 26px;
-            height: 26px;
+            width: 28px;
+            height: 28px;
+            flex-shrink: 0;
             border-radius: 50%;
-            border: 1.5px solid var(--accent-primary, #0284c7);
-            background: var(--accent-primary, #0284c7);
-            color: #ffffff;
+            border: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            color: var(--text-main);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 0.85rem;
+            font-size: 0.9rem;
+            font-weight: 700;
             cursor: pointer;
-            transition: all 0.15s ease;
+            transition: all 0.16s ease;
         }
         .pos-product-card:hover:not(.out-of-stock) .btn-add-mini {
-            background: var(--accent-hover, #0369a1);
-            border-color: var(--accent-hover, #0369a1);
+            background: var(--accent-primary, #0284c7);
+            border-color: var(--accent-primary, #0284c7);
+            color: #ffffff;
             transform: scale(1.08);
         }
         .btn-add-mini:disabled {
@@ -521,7 +600,7 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
             cursor: not-allowed;
         }
 
-        /* Cart Panel Kanan Compact & Pro (Auto penuh mengikuti tinggi layar) */
+        /* Cart Panel Kanan Compact & Pro (Pas 100% sesuai tinggi layar) */
         .pos-cart-panel {
             background-color: var(--bg-card);
             border: 1px solid var(--border-color);
@@ -529,16 +608,18 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
             display: flex;
             flex-direction: column;
             height: var(--pos-avail-h, calc(100vh - 74px));
-            min-height: 460px;
+            max-height: var(--pos-avail-h, calc(100vh - 74px));
+            min-height: 0;
             position: sticky;
-            top: 62px;
-            padding: 12px;
+            top: 58px;
+            padding: 10px 12px;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+            overflow: hidden;
         }
         .cart-items-scroll {
             flex: 1 1 auto;
             overflow-y: auto;
-            min-height: 120px;
+            min-height: 60px;
         }
         @media (max-width: 991.98px) {
             .pos-cart-panel {
@@ -754,28 +835,33 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
         </a>
     </div>
 </header>
-<!-- MAIN CONTAINER POS COMPACT & LUAS -->
-<main class="pos-main-container kasir-main">
+<!-- NOTIFIKASI FLASH MENGAMBANG (TIDAK MENGGESER LAYOUT POS) -->
+<?php if (!empty($_SESSION['flash_success']) || !empty($_SESSION['flash_error']) || !empty($error_transaksi)): ?>
+<div class="pos-flash-stack no-print" id="posFlashStack">
     <?php if (!empty($_SESSION['flash_success'])): ?>
-        <div class="alert alert-success alert-dismissible fade show shadow py-2 px-3 mb-2 small fw-semibold" role="alert">
+        <div class="alert alert-success alert-dismissible fade show py-2 px-3 small fw-semibold" role="alert">
             <i class="bi bi-check-circle-fill me-1"></i> <?= e($_SESSION['flash_success']) ?>
             <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
         </div>
         <?php unset($_SESSION['flash_success']); ?>
     <?php endif; ?>
     <?php if (!empty($_SESSION['flash_error'])): ?>
-        <div class="alert alert-danger alert-dismissible fade show shadow py-2 px-3 mb-2 small fw-semibold" role="alert">
+        <div class="alert alert-danger alert-dismissible fade show py-2 px-3 small fw-semibold" role="alert">
             <i class="bi bi-exclamation-triangle-fill me-1"></i> <?= e($_SESSION['flash_error']) ?>
             <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
         </div>
         <?php unset($_SESSION['flash_error']); ?>
     <?php endif; ?>
     <?php if (!empty($error_transaksi)): ?>
-        <div class="alert alert-danger alert-dismissible fade show shadow py-1 px-3 mb-2 small" role="alert">
+        <div class="alert alert-danger alert-dismissible fade show py-2 px-3 small fw-semibold" role="alert">
             <i class="bi bi-exclamation-triangle-fill me-1"></i><strong>Gagal:</strong> <?= e($error_transaksi) ?>
             <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
         </div>
     <?php endif; ?>
+</div>
+<?php endif; ?>
+<!-- MAIN CONTAINER POS COMPACT & LUAS -->
+<main class="pos-main-container kasir-main">
     <div class="pos-layout-grid">
         <!-- ======================================================== -->
         <!-- SEBELAH KIRI: MENU BARANG / KATALOG POS (LEBIH LUAS) -->
@@ -829,10 +915,16 @@ $theme_key  = function_exists('get_app_theme') ? get_app_theme() : 'midnight';
                                     <?= $habis ? 'HABIS' : ($stok_val . ' ' . $sat_code) ?>
                                 </span>
                             </div>
-                            <div class="d-flex flex-column flex-grow-1 px-1 pb-1">
+                            <div class="d-flex flex-column align-items-center flex-grow-1 w-100 px-1 pb-1">
                                 <div class="product-title" title="<?= e($p['nama_produk']) ?>">
                                     <?= e($p['nama_produk']) ?>
                                 </div>
+                                <?php $desc_txt = trim($p['deskripsi'] ?? '') ?: trim($p['nama_kategori'] ?? ''); ?>
+                                <?php if ($desc_txt !== ''): ?>
+                                    <div class="product-desc" title="<?= e($desc_txt) ?>">
+                                        <?= e($desc_txt) ?>
+                                    </div>
+                                <?php endif; ?>
                                 <div class="product-price-row">
                                     <span class="product-price-tag">
                                         <?= rupiah($p['harga']) ?>
@@ -1522,16 +1614,32 @@ function filterCategory(katId, btn) {
         el.style.display = (matches && katMatches) ? 'block' : 'none';
     });
 }
-// Auto-fit tinggi panel Pesanan & Katalog mengikuti layar + skala zoom
+// Auto-fit tinggi panel Pesanan & Katalog 100% akurat sesuai posisi real di layar + skala zoom
 function updatePosLayoutHeight() {
-    const topbar = document.querySelector('.kasir-topbar');
-    const topbarH = topbar ? topbar.offsetHeight : 54;
+    const grid = document.querySelector('.pos-layout-grid');
+    const filterBar = document.querySelector('.pos-filter-bar');
     const zoom = currentZoom || 1;
-    // Hitung ruang vertikal efektif dalam koordinat ter-zoom
-    const effectiveViewportH = window.innerHeight / zoom;
-    const availH = Math.max(460, Math.floor(effectiveViewportH - topbarH - 26));
+    // Ukur jarak real dari atas grid sampai tepi bawah layar (dalam koordinat sebelum zoom)
+    const topPx = grid ? grid.getBoundingClientRect().top : 54;
+    const availH = Math.max(360, Math.floor((window.innerHeight - topPx) / zoom) - 12);
+    const filterH = filterBar ? (filterBar.offsetHeight + 12) : 108;
+    const gridH = Math.max(200, availH - filterH);
     document.documentElement.style.setProperty('--pos-avail-h', availH + 'px');
+    document.documentElement.style.setProperty('--pos-grid-h', gridH + 'px');
 }
+// Auto-tutup flash alert mengambang setelah 4 detik agar layar selalu bersih
+document.addEventListener('DOMContentLoaded', function() {
+    const flashStack = document.getElementById('posFlashStack');
+    if (flashStack) {
+        setTimeout(() => {
+            flashStack.querySelectorAll('.alert').forEach(el => {
+                el.classList.remove('show');
+                setTimeout(() => el.remove(), 250);
+            });
+        }, 4000);
+    }
+    setTimeout(updatePosLayoutHeight, 80);
+});
 // Pengatur Skala / Kepadatan Layar (Zoom Level)
 let currentZoom = parseFloat(localStorage.getItem('pos_zoom') || 0.92);
 function applyZoom(zoomVal) {
